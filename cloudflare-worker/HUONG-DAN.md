@@ -10,3 +10,15 @@ Proxy riêng giúp mở bài báo Việt Nam nhanh và ổn định hơn so vớ
 6. Mở app, vào **Cài đặt**, dán địa chỉ đó vào ô **Proxy riêng**, rồi bấm **Lưu**.
 
 Thử nhanh: mở `https://doc-bao.<ten-cua-ban>.workers.dev/?url=https://e.vnexpress.net/`. Nếu trang hiện mã HTML của VnExpress là proxy đã chạy.
+
+## Lưu API key trên Cloudflare (không phải nhập lại trên từng máy)
+
+1. Vào https://dash.cloudflare.com → **Workers & Pages** → chọn worker `doc-bao-song-ngu` → tab **Settings** → mục **Variables and Secrets** → bấm **Add**.
+2. Thêm lần lượt các mục sau, mỗi mục chọn loại **Secret**:
+   - `APP_PASS`: một mật khẩu tự đặt (dài, khó đoán). Người khác không biết mật khẩu này thì không dùng được key của bạn.
+   - `GROQ_KEY`: Groq API key của bạn.
+   - `GEMINI_KEY` (không bắt buộc): Gemini API key.
+3. Bấm **Deploy** (hoặc Save) để lưu.
+4. Mở app, vào **Cài đặt**, nhập mật khẩu vào ô **Mật khẩu app**, để trống các ô key, rồi bấm **Lưu**.
+
+Kiểm tra: mở `https://doc-bao-song-ngu.<ten-cua-ban>.workers.dev/ai`. Nếu thấy chữ `groq` là đã sẵn sàng.

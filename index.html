@@ -244,7 +244,7 @@ function render(){renderLib();renderCount();if(view==='set')renderSet();else if(
 const STANDALONE=!window.claude;
 const SYS_VI="Bạn là trợ lý học tiếng Anh cho người Việt. Mọi giải thích, nghĩa và câu trả lời PHẢI viết bằng tiếng Việt; chỉ giữ nguyên tiếng Anh cho các từ hoặc cụm được trích từ câu gốc. Khi được yêu cầu trả JSON thì chỉ trả JSON.";
 const NOAI=()=>STANDALONE?'Chưa có API key cho AI. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
-const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key không hợp lệ. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
+const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key hoặc mật khẩu app không đúng. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
 function aiMissing(){$('#prog')&&($('#prog').textContent=NOAI())}
 async function translate(a){
   if(busy)return;if(!sample){aiMissing();return}
@@ -470,22 +470,23 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
 /* ---------- standalone: Gemini API ---------- */
 const GMODELS=['gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'];
 const noThink=new Set(['gemini-2.5-flash-lite','gemini-2.5-flash']);
-function groq(){const key=ls.get('snb.qkey','');if(!key)return null;
+const PX=()=>ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev').replace(/\/+$/,'');
+function groq(){const key=ls.get('snb.qkey',''),pw=ls.get('snb.pass','');if(!key&&!pw)return null;
   const call=async(input,tier,json)=>{const model=ls.get('snb.qm','openai/gpt-oss-20b');
     const messages=[{role:'system',content:SYS_VI},...(typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content})))];
     const body={model,messages,temperature:0.3,...(json?{response_format:{type:'json_object'}}:{}),...(/gpt-oss|qwen/.test(model)?{reasoning_effort:'low'}:{})};
-    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body)});
+    const r=await fetch(key?'https://api.groq.com/openai/v1/chat/completions':PX()+'/ai/groq',{method:'POST',headers:key?{'content-type':'application/json',authorization:'Bearer '+key}:{'content-type':'application/json','x-app-pass':pw},body:JSON.stringify(body)});
     if(!r.ok){const e=new Error('groq '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===401||r.status===403)?'bad_key':'error';throw e}
     const d=await r.json();return String(d.choices?.[0]?.message?.content||'')};
   const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
   f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
   return f}
-const pickAI=()=>ls.get('snb.prov','groq')==='groq'?(groq()||gemini()):(gemini()||groq());
-function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
+const pickAI=()=>{const g=ls.get('snb.prov','groq')==='groq';if(g&&ls.get('snb.qkey',''))return groq();if(!g&&ls.get('snb.gkey',''))return gemini();if(ls.get('snb.qkey',''))return groq();if(ls.get('snb.gkey',''))return gemini();return g?groq():gemini()};
+function gemini(){const key=ls.get('snb.gkey',''),pw=ls.get('snb.pass','');if(!key&&!pw)return null;
   const call=async(input,tier,json)=>{
     const model=tier==='quick'?ls.get('snb.gmq2','gemini-2.5-flash-lite'):ls.get('snb.gm2','gemini-3.1-flash-lite');
     const contents=typeof input==='string'?[{role:'user',parts:[{text:input}]}]:input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
-    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+    const r=await fetch(key?'https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent':PX()+'/ai/gemini/'+encodeURIComponent(model),{method:'POST',headers:key?{'content-type':'application/json','x-goog-api-key':key}:{'content-type':'application/json','x-app-pass':pw},
       body:JSON.stringify({contents,systemInstruction:{parts:[{text:SYS_VI}]},generationConfig:{...(json?{responseMimeType:'application/json'}:{}),...(noThink.has(model)?{}:{thinkingConfig:{thinkingLevel:'low'}})}})});
     if(r.status===400&&!noThink.has(model)){noThink.add(model);return call(input,tier,json)}
     if(!r.ok){const e=new Error('gemini '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===400||r.status===401||r.status===403)?'bad_key':'error';throw e}
@@ -500,6 +501,7 @@ function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.
   <p>Nên dùng <b>Groq</b>: nhanh nhất (trả lời trong khoảng 1 giây). Gemini là lựa chọn dự phòng.</p>
   <ol class="steps"><li>Groq: mở <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, đăng nhập và bấm “Create API Key”.</li><li>Gemini: mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> và bấm “Create API key”.</li><li>Dán key vào ô tương ứng rồi bấm Lưu.</li></ol><br>
   <form class="form" id="sf"><label>Dùng AI nào<select id="sV" ${SEL}><option value="groq"${prov==='groq'?' selected':''}>Groq (nhanh nhất)</option><option value="gemini"${prov==='gemini'?' selected':''}>Gemini</option></select></label>
+  <label>Mật khẩu app (nếu bạn đã lưu key trong Cloudflare Worker thì chỉ cần nhập mật khẩu này, bỏ trống các ô key)<input id="sPW" type="password" autocomplete="current-password" value="${esc(ls.get('snb.pass',''))}" placeholder="Mật khẩu APP_PASS"></label>
   <label>Groq API key<input id="sQK" type="password" autocomplete="off" value="${esc(ls.get('snb.qkey',''))}" placeholder="gsk_..."></label>
   <label>Model Groq<select id="sQM" ${SEL}>${['openai/gpt-oss-20b','openai/gpt-oss-120b'].map(x=>`<option${x===qm?' selected':''}>${x}</option>`).join('')}</select></label>
   <label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
@@ -510,9 +512,9 @@ function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.
   <div><button class="pri">Lưu</button> <span id="sMsg" class="meta"></span></div></form>
   <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Groq hoặc Google. Gói miễn phí bị giới hạn số lượt gọi mỗi phút và mỗi ngày; với Gemini miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
 document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();e.stopImmediatePropagation();
-  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
+  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.pass',$('#sPW').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
   $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
-if(STANDALONE){const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
+if(STANDALONE){try{navigator.storage?.persist?.()}catch{}const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
 
 /* ---------- connect capabilities ---------- */
