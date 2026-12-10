@@ -14,8 +14,9 @@
    PICTURE: the article itself, set like a broadsheet column, words underlined by level
    COLOUR and TYPE: newsprint white, ink black, press red accent; levels in yellow, orange, red. Newsreader + Be Vietnam Pro
    LAYOUT: masthead, library rail left, reading column centre; stacks below 860px */
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#141413);--paper:light-dark(#fff,#1d1c1a);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#62615c,#a3a19a);--line:light-dark(#e3e1da,#34332f);--red:light-dark(#b3141f,#ff6b6b);--vi:light-dark(#2f5d50,#8fd1bb);
---b1:light-dark(#e9b500,#e8c34a);--b2:light-dark(#e8730c,#ff9a40);--c1:light-dark(#c8102e,#ff6b7d);--hl:light-dark(#fff4cc,#3a3420)}
+:root{color-scheme:light dark;--bg:#fbfbf8;--paper:#fff;--ink:#141414;--mute:#62615c;--line:#e3e1da;--red:#b3141f;--vi:#2f5d50;--b1:#e9b500;--b2:#e8730c;--c1:#c8102e;--hl:#fff4cc}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141413;--paper:#1d1c1a;--ink:#ecebe6;--mute:#a3a19a;--line:#34332f;--red:#ff6b6b;--vi:#8fd1bb;--b1:#e8c34a;--b2:#ff9a40;--c1:#ff6b7d;--hl:#3a3420}}
+:root[data-theme=dark]{--bg:#141413;--paper:#1d1c1a;--ink:#ecebe6;--mute:#a3a19a;--line:#34332f;--red:#ff6b6b;--vi:#8fd1bb;--b1:#e8c34a;--b2:#ff9a40;--c1:#ff6b7d;--hl:#3a3420}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
@@ -512,7 +513,7 @@ function gemini(){const key=ls.get('snb.gkey',''),pw=ls.get('snb.pass','');if(!k
 function renderLogin(){
   $('#main').innerHTML=`<div class="sec" style="max-width:420px;margin:8vh auto 0;text-align:center"><h2 style="font:700 34px/1.1 Newsreader,serif;color:var(--ink);margin:0 0 10px">Đọc báo song ngữ</h2>
   <p class="meta" style="font-size:15px">Nhập mật khẩu để bật dịch và giải thích bằng AI.</p>
-  <form id="lf" class="form" style="margin-top:18px"><input id="lPW" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" autofocus>
+  <form id="lf" class="form" style="margin-top:18px"><input id="lPW" style="border:2px solid var(--mute)" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" autofocus>
   <button class="pri">Vào</button><p class="err" id="lE"></p></form>
   <p class="meta" style="margin-top:18px"><a href="#" id="lSkip">Dùng API key riêng</a> · <a href="#" id="lNo">Đọc không cần AI</a></p></div>`;
   setTimeout(()=>$('#lPW')?.focus(),50)}
