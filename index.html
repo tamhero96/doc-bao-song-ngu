@@ -242,6 +242,7 @@ function render(){renderLib();renderCount();if(view==='set')renderSet();else if(
 
 /* ---------- AI ---------- */
 const STANDALONE=!window.claude;
+const SYS_VI="Bạn là trợ lý học tiếng Anh cho người Việt. Mọi giải thích, nghĩa và câu trả lời PHẢI viết bằng tiếng Việt; chỉ giữ nguyên tiếng Anh cho các từ hoặc cụm được trích từ câu gốc. Khi được yêu cầu trả JSON thì chỉ trả JSON.";
 const NOAI=()=>STANDALONE?'Chưa có API key cho AI. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
 const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key không hợp lệ. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
 function aiMissing(){$('#prog')&&($('#prog').textContent=NOAI())}
@@ -269,7 +270,7 @@ ${batch.map(i=>i+'. '+flat[i].en).join('\n')}`;
   busy=false;render()}
 async function lookup(word,ctx){
   const r=await sample.json(`A Vietnamese learner of English tapped the word "${word}" in this sentence from a news article: "${ctx}".
-Explain it in Vietnamese for this context. Return only JSON: {"w":"${word.toLowerCase()}","lemma":"base form","lv":"CEFR level A1|A2|B1|B2|C1|C2","pos":"n./v./adj./adv./prep./phr.","ipa":"British IPA with slashes","vi":"short Vietnamese meaning in this context","note":"one or two short Vietnamese sentences: usage, collocations, or other common meanings"}`,{modelTier:'quick'});
+Explain it in Vietnamese for this context. Return only JSON: {"w":"${word.toLowerCase()}","lemma":"base form","lv":"CEFR level A1|A2|B1|B2|C1|C2","pos":"n./v./adj./adv./prep./phr.","ipa":"British IPA with slashes","vi":"short Vietnamese meaning in this context","note":"one or two short sentences WRITTEN IN VIETNAMESE: usage, collocations, or other common meanings"}`,{modelTier:'quick'});
   if(!r||typeof r.vi!=='string')throw new Error('bad');
   return {w:word.toLowerCase(),lemma:String(r.lemma||word),lv:LV.includes(r.lv)?r.lv:'',pos:String(r.pos||''),ipa:String(r.ipa||''),vi:r.vi,note:String(r.note||'')}}
 
@@ -337,21 +338,22 @@ async function askGram(i,q){
   const c=chats[a.id+':'+i]||(chats[a.id+':'+i]=[]);
   if(!c.length){const all=sents(a);
     c.push({role:'user',content:`Giải thích NGỮ PHÁP của câu tiếng Anh dưới đây cho người Việt trình độ A2–B1. Chỉ nói về ngữ pháp, không giải nghĩa từ vựng, không ví dụ thêm, không mẹo. Thật ngắn gọn: tối đa 4 gạch đầu dòng, mỗi dòng một ý, in đậm phần tiếng Anh bằng **...**. Nêu: cấu trúc câu chính (S + V + O, mệnh đề), thì/dạng động từ và lý do dùng, điểm ngữ pháp đáng chú ý (bị động, mệnh đề quan hệ, rút gọn, to-V/V-ing...). Không mở đầu, không kết luận, không tiêu đề.
+BẮT BUỘC: viết toàn bộ phần giải thích bằng TIẾNG VIỆT, chỉ trích nguyên văn tiếng Anh các phần của câu. Ví dụ một dòng: - **has been expanding**: thì hiện tại hoàn thành tiếp diễn, diễn tả việc bắt đầu trong quá khứ và vẫn đang tiếp tục.
 Câu: "${s.en}"`})}
-  if(c.length===1&&s.g2&&!q)c.push({role:'assistant',content:s.g2});
-  if(q)c.push({role:'user',content:q+'\n(Trả lời bằng tiếng Việt, ngắn gọn, chỉ tập trung vào ngữ pháp, về câu "'+s.en+'".)'});
+  if(c.length===1&&s.g3&&!q)c.push({role:'assistant',content:s.g3});
+  if(q)c.push({role:'user',content:q+'\n(BẮT BUỘC trả lời bằng tiếng Việt, ngắn gọn, chỉ tập trung vào ngữ pháp, về câu "'+s.en+'".)'});
   if(c[c.length-1].role==='assistant'){box.innerHTML=gramHtml(i,c);return}
   box.innerHTML=gramHtml(i,c);const out=$('#gs'+i);out.textContent='Đang phân tích…';
   const f=box.querySelector('form');f.querySelector('button').disabled=true;
   if(!sample){out.textContent=NOAI();c.pop();return}
   try{const r=await sample(c,{modelTier:'default',cache:false,onText:({text})=>{out.innerHTML=fmt(text)}});
     c.push({role:'assistant',content:r.text});
-    if(c.length===2){s.g2=r.text;if(!a.sample)saveArt(a)}
+    if(c.length===2){s.g3=r.text;if(!a.sample)saveArt(a)}
     box.innerHTML=gramHtml(i,c);box.querySelector('input')?.focus()}
   catch(e){c.pop();out.textContent=AIERR(e,'Có lỗi, hãy thử lại.');f.querySelector('button').disabled=false}}
 function toggleGram(i,btn){const a=art(),s=sents(a)[i],box=$('#g'+i);const open=box.hidden;box.hidden=!open;btn.setAttribute('aria-expanded',open);
   if(!open)return;const k=a.id+':'+i;
-  if(!chats[k]&&s.g2){chats[k]=[];askGram(i).catch(()=>{});return}
+  if(!chats[k]&&s.g3){chats[k]=[];askGram(i).catch(()=>{});return}
   if(chats[k]&&chats[k].length>1){box.innerHTML=gramHtml(i,chats[k]);return}
   askGram(i)}
 document.addEventListener('click',ev=>{const g=ev.target.closest('[data-g]');if(g){ev.stopPropagation();toggleGram(+g.dataset.g,g)}},true);
@@ -470,7 +472,7 @@ const GMODELS=['gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-3.5-flash
 const noThink=new Set(['gemini-2.5-flash-lite','gemini-2.5-flash']);
 function groq(){const key=ls.get('snb.qkey','');if(!key)return null;
   const call=async(input,tier,json)=>{const model=ls.get('snb.qm','openai/gpt-oss-20b');
-    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
+    const messages=[{role:'system',content:SYS_VI},...(typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content})))];
     const body={model,messages,temperature:0.3,...(json?{response_format:{type:'json_object'}}:{}),...(/gpt-oss|qwen/.test(model)?{reasoning_effort:'low'}:{})};
     const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body)});
     if(!r.ok){const e=new Error('groq '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===401||r.status===403)?'bad_key':'error';throw e}
@@ -484,7 +486,7 @@ function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
     const model=tier==='quick'?ls.get('snb.gmq2','gemini-2.5-flash-lite'):ls.get('snb.gm2','gemini-3.1-flash-lite');
     const contents=typeof input==='string'?[{role:'user',parts:[{text:input}]}]:input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents,generationConfig:{...(json?{responseMimeType:'application/json'}:{}),...(noThink.has(model)?{}:{thinkingConfig:{thinkingLevel:'low'}})}})});
+      body:JSON.stringify({contents,systemInstruction:{parts:[{text:SYS_VI}]},generationConfig:{...(json?{responseMimeType:'application/json'}:{}),...(noThink.has(model)?{}:{thinkingConfig:{thinkingLevel:'low'}})}})});
     if(r.status===400&&!noThink.has(model)){noThink.add(model);return call(input,tier,json)}
     if(!r.ok){const e=new Error('gemini '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===400||r.status===401||r.status===403)?'bad_key':'error';throw e}
     const d=await r.json();return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')};
