@@ -111,6 +111,7 @@ td b{font:700 18px Newsreader,serif}
     <button id="nRead" aria-current="true">Đọc</button>
     <button id="nAdd">+ Thêm bài</button>
     <button id="nVocab">Sổ từ <span id="vCount"></span></button>
+    <button id="nSet" hidden>Cài đặt</button>
   </nav>
 </header>
 <div class="wrap" id="wrap">
@@ -194,7 +195,7 @@ const all=()=>[SAMPLE,...arts];
 const art=()=>all().find(a=>a.id===cur)||SAMPLE;
 
 /* ---------- rendering ---------- */
-function setView(v){view=v;for(const [b,n] of [['#nNews','news'],['#nRead','read'],['#nAdd','add'],['#nVocab','vocab']])$(b).setAttribute('aria-current',v===n);
+function setView(v){view=v;for(const [b,n] of [['#nNews','news'],['#nRead','read'],['#nAdd','add'],['#nVocab','vocab'],['#nSet','set']])$(b).setAttribute('aria-current',v===n);
   $('#wrap').classList.toggle('side-hide',v!=='read');if(v==='news'&&!feeds[srcId])loadFeed(srcId);hidePop();render()}
 function renderCount(){const n=Object.keys(vocab).length;$('#vCount').textContent=n?'('+n+')':''}
 function renderLib(){
@@ -235,10 +236,13 @@ function renderVocab(){
   <td><b>${esc(e.lemma||e.w)}</b><br><span class="meta">${esc(e.pos||'')} ${esc(e.ipa||'')}</span></td><td>${e.lv?`<span class="lv ${esc(e.lv)}">${esc(e.lv)}</span>`:''}</td>
   <td>${esc(e.vi)}<br><span class="meta">${esc(e.note||'')}</span></td><td class="meta">${esc(e.ctx||'')}</td><td><button class="x" data-dw="${esc(e.lemma||e.w)}" aria-label="Xoá từ">×</button></td></tr>`).join('')}</tbody></table>`
   :`<p class="empty">Chưa có từ nào. Khi đọc, bấm vào một từ rồi chọn “Lưu vào sổ từ”.</p>`}</div>`}
-function render(){renderLib();renderCount();if(view==='news')renderNews();else if(view==='add')renderAdd();else if(view==='vocab')renderVocab();else renderRead()}
+function render(){renderLib();renderCount();if(view==='set')renderSet();else if(view==='news')renderNews();else if(view==='add')renderAdd();else if(view==='vocab')renderVocab();else renderRead()}
 
 /* ---------- AI ---------- */
-function aiMissing(){$('#prog')&&($('#prog').textContent='Không kết nối được Claude để dịch trong lúc này. Hãy mở trang trên claude.ai và thử lại.')}
+const STANDALONE=!window.claude;
+const NOAI=()=>STANDALONE?'Chưa có Gemini API key. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
+const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'Gemini API key không hợp lệ. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
+function aiMissing(){$('#prog')&&($('#prog').textContent=NOAI())}
 async function translate(a){
   if(busy)return;if(!sample){aiMissing();return}
   busy=true;render();
@@ -257,7 +261,7 @@ ${batch.map(i=>i+'. '+flat[i].en).join('\n')}`;
       for(const g of (r&&r.g)||[]){if(g&&typeof g.w==='string'&&LV.includes(g.lv))a.gloss[g.w.toLowerCase()]={w:String(g.w),lemma:String(g.lemma||g.w),lv:g.lv,pos:String(g.pos||''),ipa:String(g.ipa||''),vi:String(g.vi||''),note:String(g.note||'')}}
       await saveArt(a);if(cur===a.id&&view==='read')renderRead();
     }
-  }catch(e){busy=false;render();const p=$('#prog');if(p)p.textContent=e&&e.code==='rate_limited'?'Claude đang bận, đợi một lát rồi bấm lại.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.';return}
+  }catch(e){busy=false;render();const p=$('#prog');if(p)p.textContent=AIERR(e,'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.');return}
   busy=false;render()}
 async function lookup(word,ctx){
   const r=await sample.json(`A Vietnamese learner of English tapped the word "${word}" in this sentence from a news article: "${ctx}".
@@ -286,10 +290,10 @@ async function openWord(el){
     $('#pv').onclick=async()=>{const k=e.lemma||e.w;if(vocab[k])await delWord(k);else await saveWord({...e,ctx,t:Date.now()});show(e)};
     const m=$('#pm');if(m)m.onclick=async()=>{m.disabled=true;m.textContent='Đang hỏi…';try{const r=await lookup(w,ctx);e={...e,note:r.note||e.note};a.gloss[lk]={...e};if(!a.sample)saveArt(a);show(e)}catch{m.textContent='Lỗi, thử lại'}m.disabled=false}};
   if(e){show(e);return}
-  if(!sample){p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p>Chưa kết nối được Claude để tra từ này.</p>`;$('#pc').onclick=hidePop;return}
+  if(!sample){p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p>${esc(NOAI())}</p>`;$('#pc').onclick=hidePop;return}
   p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p class="meta">Đang tra nghĩa…</p>`;$('#pc').onclick=hidePop;
   try{e=await lookup(w,ctx);a.gloss[lk]=e;if(!a.sample)saveArt(a);if(LV.indexOf(e.lv)>=2&&popEl===el)el.dataset.lv=e.lv;show(e)}
-  catch(err){if(popEl===el)p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p class="err">${err&&err.code==='rate_limited'?'Claude đang bận, thử lại sau ít giây.':'Không tra được từ này, hãy thử lại.'}</p>`;$('#pc')&&($('#pc').onclick=hidePop)}}
+  catch(err){if(popEl===el)p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p class="err">${esc(AIERR(err,'Không tra được từ này, hãy thử lại.'))}</p>`;$('#pc')&&($('#pc').onclick=hidePop)}}
 
 /* ---------- events ---------- */
 $('#nNews').onclick=()=>setView('news');$('#nRead').onclick=()=>setView('read');$('#nAdd').onclick=()=>setView('add');$('#nVocab').onclick=()=>setView('vocab');
@@ -335,12 +339,12 @@ Câu: "${s.en}"`})}
   if(c[c.length-1].role==='assistant'){box.innerHTML=gramHtml(i,c);return}
   box.innerHTML=gramHtml(i,c);const out=$('#gs'+i);out.textContent='Đang phân tích…';
   const f=box.querySelector('form');f.querySelector('button').disabled=true;
-  if(!sample){out.textContent='Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';c.pop();return}
+  if(!sample){out.textContent=NOAI();c.pop();return}
   try{const r=await sample(c,{modelTier:'default',cache:false,onText:({text})=>{out.innerHTML=fmt(text)}});
     c.push({role:'assistant',content:r.text});
     if(c.length===2){s.g2=r.text;if(!a.sample)saveArt(a)}
     box.innerHTML=gramHtml(i,c);box.querySelector('input')?.focus()}
-  catch(e){c.pop();out.textContent=e&&e.code==='rate_limited'?'Claude đang bận, đợi một lát rồi thử lại.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':'Có lỗi, hãy thử lại.';f.querySelector('button').disabled=false}}
+  catch(e){c.pop();out.textContent=AIERR(e,'Có lỗi, hãy thử lại.');f.querySelector('button').disabled=false}}
 function toggleGram(i,btn){const a=art(),s=sents(a)[i],box=$('#g'+i);const open=box.hidden;box.hidden=!open;btn.setAttribute('aria-expanded',open);
   if(!open)return;const k=a.id+':'+i;
   if(!chats[k]&&s.g2){chats[k]=[];askGram(i).catch(()=>{});return}
@@ -361,7 +365,14 @@ const SOURCES=[
 let desk=null,deskState='checking',srcId=ls.get('snb.src','vne'),feeds=ls.get('snb.feeds',{}),feedBusy={},feedErr={},artBusy='';
 if(!SOURCES.some(x=>x.id===srcId))srcId='vne';
 const UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
-function fetchText(url){return new Promise((ok,no)=>{
+const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=>'https://corsproxy.io/?url='+encodeURIComponent(u)];
+async function fetchText(url){
+  if(desk?.childProcess)return curlText(url);
+  if(!/^https:\/\//.test(url))throw new Error('bad url');
+  let last;for(const px of PROXIES){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
+    const r=await fetch(px(url),{signal:ctl.signal});clearTimeout(tm);if(r.ok){const t=await r.text();if(t.length>200)return t}last=new Error('proxy '+r.status)}catch(e){last=e}}
+  throw last||new Error('fetch failed')}
+function curlText(url){return new Promise((ok,no)=>{
   if(!/^https:\/\/[^\s"'<>]+$/.test(url))return no(new Error('bad url'));
   let out='',err='';const p=desk.childProcess.spawn('curl',['-sSL','--compressed','--max-time','25','-A',UA,url]);
   p.stdout.on('data',c=>{out+=c;if(out.length>6e6){p.kill();}});p.stderr.on('data',c=>err+=c);
@@ -379,7 +390,7 @@ function parseHome(html,base){const d=new DOMParser().parseFromString(html,'text
     seen.add(k);out.push({t,u:k,d:'',at:0});if(out.length>=40)break}
   return out}
 async function loadFeed(id,force){
-  if(!desk?.childProcess||feedBusy[id])return;const s=SOURCES.find(x=>x.id===id);
+  if((!desk?.childProcess&&!STANDALONE)||feedBusy[id])return;const s=SOURCES.find(x=>x.id===id);
   if(!force&&feeds[id]&&Date.now()-feeds[id].at<15*60e3){return}
   feedBusy[id]=1;feedErr[id]='';if(view==='news')renderNews();
   try{let items=[];
@@ -408,7 +419,7 @@ async function openNews(it){
   catch(e){artBusy='';feedErr[srcId]='Không lấy được nội dung bài này (có thể là bài ảnh hoặc video). Hãy chọn bài khác, hoặc mở bài gốc rồi dán vào mục Thêm bài.';renderNews()}}
 function renderNews(){
   const m=$('#main');
-  if(!desk?.childProcess){
+  if(!desk?.childProcess&&!STANDALONE){
     m.innerHTML=`<div class="sec"><h2>Tin mới tự động</h2><div class="callout">${deskState==='checking'?'Đang kiểm tra…':
      `<p style="margin-top:0">Để app tự lấy tin mới từ VnExpress, Tuoi Tre News, Viet Nam News…, hãy cài trang này thành <b>app trên máy tính</b> từ Claude desktop. App sẽ dùng lệnh <code>curl</code> trên máy bạn để tải tin, nên lần đầu sẽ hỏi quyền “toàn quyền” (chạy lệnh trên máy).</p>
      ${deskState==='available'?'<button class="pri" id="inst">Cài thành app</button>':deskState==='installed'?'<button class="pri" id="inst">Mở app</button>':'<p class="meta">Mở trang này trong Claude desktop (Mac hoặc Windows), vào menu của artifact và chọn “Install as app”.</p>'}
@@ -435,8 +446,36 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
   else{try{deskState=d?.install?await d.install.state():'unavailable'}catch{deskState='unavailable'}if(view==='news')renderNews()}
 }).catch(()=>{deskState='unavailable';if(view==='news')renderNews()});
 
+/* ---------- standalone: Gemini API ---------- */
+const GMODELS=['gemini-3.5-flash','gemini-3.1-flash-lite','gemini-2.5-flash','gemini-2.5-flash-lite'];
+function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
+  const call=async(input,tier,json)=>{
+    const model=tier==='quick'?ls.get('snb.gmq','gemini-3.1-flash-lite'):ls.get('snb.gm','gemini-3.5-flash');
+    const contents=typeof input==='string'?[{role:'user',parts:[{text:input}]}]:input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
+    const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
+      body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})});
+    if(!r.ok){const e=new Error('gemini '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===400||r.status===401||r.status===403)?'bad_key':'error';throw e}
+    const d=await r.json();return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')};
+  const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
+  f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
+  return f}
+function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm','gemini-3.5-flash'),mq=ls.get('snb.gmq','gemini-3.1-flash-lite');
+  const opts=v=>GMODELS.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
+  $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (Gemini miễn phí)</h2>
+  <ol class="steps"><li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, đăng nhập Google và bấm “Create API key”.</li><li>Sao chép key và dán vào ô dưới đây, rồi bấm Lưu.</li></ol><br>
+  <form class="form" id="sf"><label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
+  <label>Model cho dịch và ngữ pháp<select id="sM" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(m)}</select></label>
+  <label>Model cho tra từ (nhanh)<select id="sQ" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(mq)}</select></label>
+  <div><button class="pri">Lưu</button> <span id="sMsg" class="meta"></span></div></form>
+  <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Google, không qua máy chủ nào khác. Với gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và giới hạn số lượt gọi mỗi phút/ngày. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
+document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();e.stopImmediatePropagation();
+  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm',$('#sM').value);ls.set('snb.gmq',$('#sQ').value);sample=gemini();
+  $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
+if(STANDALONE){const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=gemini();
+  $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
+
 /* ---------- connect capabilities ---------- */
-(window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(view==='read')renderRead()}).catch(()=>{});
+(window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{if(STANDALONE)return;sample=s;if(view==='read')renderRead()}).catch(()=>{});
 (async()=>{
   try{
     if(!window.claude)throw 0;const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);

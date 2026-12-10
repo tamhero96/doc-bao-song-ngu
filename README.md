@@ -9,20 +9,29 @@
 - **Tô màu từ khó**: vàng là B1, cam là B2, đỏ là C1 trở lên. Có thể bật hoặc tắt từng cấp độ.
 - **Giải thích ngữ pháp**: AI giải thích ngắn gọn ngữ pháp của từng câu, và bạn hỏi thêm được.
 - **Sổ từ**: lưu từ để ôn lại, sao chép cả danh sách.
-- **Tin mới tự động**: khi cài thành app trên máy tính từ Claude desktop, app tự tải tin mới bằng `curl`.
+- **Tin mới tự động** từ 6 báo tiếng Anh của Việt Nam.
 - Ngoài ra bạn có thể dán bất kỳ bài tiếng Anh nào vào mục "+ Thêm bài".
 
 ## Cách chạy
 
-Ứng dụng là một file `index.html` duy nhất, được thiết kế để chạy như một **Claude artifact** trên claude.ai. Các tính năng sau dùng khả năng (capabilities) của artifact:
+### 1. Bản web độc lập (GitHub Pages), dùng Gemini miễn phí
+
+Mở trang GitHub Pages của repo, vào mục **Cài đặt** và dán Gemini API key miễn phí (tạo tại [Google AI Studio](https://aistudio.google.com/apikey)). Key chỉ lưu trong trình duyệt của bạn (localStorage) và được gửi thẳng tới Google.
+
+- Mặc định dùng model `gemini-3.5-flash` để dịch và giải thích ngữ pháp, `gemini-3.1-flash-lite` để tra từ; đổi được trong mục Cài đặt.
+- Gói miễn phí bị giới hạn số lượt gọi, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm.
+- Mục **Tin mới** tải tin qua proxy CORS công cộng (allorigins.win, corsproxy.io), nên đôi khi có thể chậm hoặc lỗi. Lúc đó bạn dán bài vào mục "+ Thêm bài".
+- Bài đã dịch và sổ từ được lưu trong trình duyệt.
+
+### 2. Claude artifact trên claude.ai
+
+Cùng file `index.html` này, khi chạy như Claude artifact, sẽ tự dùng Claude thay cho Gemini:
 
 | Tính năng | Capability |
 |---|---|
 | Dịch, tra từ, giải thích ngữ pháp | `sample` (gọi Claude) |
 | Lưu bài và sổ từ vào tài khoản | `db`, `user` |
-| Tự tải tin mới | `desktop` (quyền `full-access`) |
-
-Nếu mở file này trực tiếp trong trình duyệt hoặc đăng lên GitHub Pages, giao diện và bài mẫu vẫn hoạt động, nhưng **dịch, tra từ và giải thích ngữ pháp sẽ không chạy**. Bài và sổ từ lúc đó chỉ được lưu trong trình duyệt (localStorage). Muốn chạy độc lập thì cần thay hàm `sample` bằng lời gọi tới Claude API qua một backend nhỏ, vì không nên để API key trong trang web.
+| Tự tải tin mới bằng `curl` khi cài thành app desktop | `desktop` (quyền `full-access`) |
 
 ## Cấu trúc mã
 
