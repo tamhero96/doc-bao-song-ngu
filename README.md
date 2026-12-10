@@ -25,7 +25,7 @@ Mở trang GitHub Pages của repo, vào mục **Cài đặt** và dán API key 
 - Mục **Tin mới** đọc danh sách tiêu đề từ `data/news.json`. File này được GitHub Actions (`.github/workflows/news.yml`) cập nhật 30 phút một lần, nên tải gần như tức thì. Nội dung bài chỉ được tải khi bạn bấm vào một tin, qua proxy CORS công cộng (allorigins.win, corsproxy.io). Nếu proxy lỗi, bạn dán bài vào mục "+ Thêm bài".
 - Repo chỉ lưu tiêu đề, link và mô tả ngắn, không lưu toàn văn bài báo.
 - App dùng sẵn proxy Cloudflare Worker của repo này (`wrangler.jsonc`, mã trong `cloudflare-worker/`) để mở bài báo Việt Nam nhanh. Nếu muốn tự tạo proxy riêng miễn phí bằng Cloudflare Workers theo [hướng dẫn này](cloudflare-worker/HUONG-DAN.md), rồi dán địa chỉ vào mục Cài đặt.
-- Hai nguồn **Guardian** (Việt Nam, Thế giới) lấy bài qua [Guardian Open Platform API](https://open-platform.theguardian.com/) nên mở bài tức thì, không cần proxy. App dùng sẵn key thử `test` (bị giới hạn lượt gọi); bạn có thể đăng ký key miễn phí và dán vào mục Cài đặt.
+- Hai nguồn **Guardian** (Việt Nam, Thế giới) lấy bài qua [Guardian Open Platform API](https://open-platform.theguardian.com/) nên mở bài tức thì, không cần proxy. Cần đăng ký key miễn phí tại https://open-platform.theguardian.com/access/ rồi dán vào mục Cài đặt thì hai nguồn này mới hiện.
 - Bài dịch song song nhiều đoạn cùng lúc, và vài câu đầu sẽ hiện ra trước.
 - Bài đã dịch và sổ từ được lưu trong trình duyệt.
 
