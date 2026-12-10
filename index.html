@@ -178,7 +178,9 @@ const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const col=()=>db&&uid?db.collection('data/users/'+uid):null;
 const key=s=>s.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,120);
 function cache(){ls.set('snb.arts',arts);ls.set('snb.vocab',vocab)}
-async function saveArt(a){cache();const c=col();if(c)try{await c.doc('art_'+a.id).set(JSON.parse(JSON.stringify(a)))}catch(e){storeMsg('Lưu lên tài khoản thất bại, bài vẫn được lưu trên máy này.')}}
+let saveQ=Promise.resolve();
+function saveArt(a){return saveQ=saveQ.then(()=>saveArt1(a))}
+async function saveArt1(a){cache();const c=col();if(c)try{await c.doc('art_'+a.id).set(JSON.parse(JSON.stringify(a)))}catch(e){storeMsg('Lưu lên tài khoản thất bại, bài vẫn được lưu trên máy này.')}}
 async function delArt(id){arts=arts.filter(a=>a.id!==id);cache();const c=col();if(c)try{await c.doc('art_'+id).delete()}catch{}}
 async function saveWord(e){vocab[e.lemma||e.w]=e;cache();renderCount();const c=col();if(c)try{await c.doc('w_'+key(e.lemma||e.w)).set({...e})}catch{}}
 async function delWord(k){delete vocab[k];cache();renderCount();const c=col();if(c)try{await c.doc('w_'+key(k)).delete()}catch{}}
@@ -247,9 +249,9 @@ async function translate(a){
   if(busy)return;if(!sample){aiMissing();return}
   busy=true;render();
   const flat=sents(a);let idx=flat.map((s,i)=>i).filter(i=>!flat[i].vi);
-  try{
-    while(idx.length){
-      const batch=idx.slice(0,10);idx=idx.slice(10);
+  const batches=[];if(idx.length){batches.push(idx.slice(0,4));for(let k=4;k<idx.length;k+=8)batches.push(idx.slice(k,k+8))}
+  let fail=null;
+  const run=async batch=>{
       const prompt=`You help a Vietnamese learner (around A2-B1) read English news. Article title: "${a.title}".
 Translate each numbered English sentence into natural, accurate Vietnamese (news style). Also list words in these sentences that are CEFR level B1, B2, C1 or C2 (skip A1/A2 words, names, places, numbers).
 For each difficult word give: "w" exactly as it appears (lowercase), "lemma", "lv" (B1|B2|C1|C2), "pos" (n./v./adj./adv./phr.), "ipa" (British IPA with slashes), "vi" (short Vietnamese meaning that fits this context), "note" (one short Vietnamese hint: collocation or usage).
@@ -259,9 +261,11 @@ ${batch.map(i=>i+'. '+flat[i].en).join('\n')}`;
       const r=await sample.json(prompt,{modelTier:'default'});
       for(const x of (r&&r.s)||[]){const s=flat[x.i];if(s&&batch.includes(x.i)&&typeof x.vi==='string')s.vi=x.vi}
       for(const g of (r&&r.g)||[]){if(g&&typeof g.w==='string'&&LV.includes(g.lv))a.gloss[g.w.toLowerCase()]={w:String(g.w),lemma:String(g.lemma||g.w),lv:g.lv,pos:String(g.pos||''),ipa:String(g.ipa||''),vi:String(g.vi||''),note:String(g.note||'')}}
-      await saveArt(a);if(cur===a.id&&view==='read')renderRead();
-    }
-  }catch(e){busy=false;render();const p=$('#prog');if(p)p.textContent=AIERR(e,'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.');return}
+      await saveArt(a);if(cur===a.id&&view==='read'&&!document.querySelector('.gram:not([hidden])'))renderRead();};
+  const queue=[...batches];const worker=async()=>{while(queue.length&&!fail){const bt=queue.shift();try{await run(bt)}catch(e){fail=e}}};
+  if(queue.length)await run(queue.shift()).catch(e=>fail=e);
+  await Promise.all([worker(),worker(),worker()]);
+  if(fail){busy=false;render();const p=$('#prog');if(p)p.textContent=AIERR(fail,'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.');return}
   busy=false;render()}
 async function lookup(word,ctx){
   const r=await sample.json(`A Vietnamese learner of English tapped the word "${word}" in this sentence from a news article: "${ctx}".
@@ -361,7 +365,11 @@ const SOURCES=[
  {id:'vns',name:'Viet Nam News',home:'https://vietnamnews.vn/'},
  {id:'vnn',name:'VietNamNet',home:'https://vietnamnet.vn/en'},
  {id:'vnp',name:'VietnamPlus',home:'https://en.vietnamplus.vn/'},
- {id:'hnt',name:'Hanoi Times',home:'https://hanoitimes.vn/'}];
+ {id:'hnt',name:'Hanoi Times',home:'https://hanoitimes.vn/'},
+ {id:'guvn',name:'Guardian: Việt Nam',gu:'q=vietnam'},
+ {id:'guw',name:'Guardian: Thế giới',gu:'section=world'}];
+const guKey=()=>ls.get('snb.gukey','')||'test';
+async function getJson(url){if(desk?.childProcess)return JSON.parse(await curlText(url));const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);return r.json()}
 let desk=null,deskState='checking',srcId=ls.get('snb.src','vne'),feeds=ls.get('snb.feeds',{}),feedBusy={},feedErr={},artBusy='';
 if(!SOURCES.some(x=>x.id===srcId))srcId='vne';
 const UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
@@ -369,6 +377,8 @@ const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=
 async function fetchText(url){
   if(desk?.childProcess)return curlText(url);
   if(!/^https:\/\//.test(url))throw new Error('bad url');
+  const own=ls.get('snb.px','');
+  if(/^https:\/\//.test(own))try{const r=await fetch(own.replace(/\/?$/,'/')+'?url='+encodeURIComponent(url));if(r.ok){const t=await r.text();if(t.length>200)return t}}catch{}
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
   try{return await Promise.any(PROXIES.map(async px=>{const r=await fetch(px(url),{signal:ctl.signal});if(!r.ok)throw new Error('proxy '+r.status);const t=await r.text();if(t.length<200)throw new Error('short');return t}))}
   catch{throw new Error('fetch failed')}finally{clearTimeout(tm);ctl.abort()}}
@@ -397,8 +407,10 @@ async function loadFeed(id,force){
   feedBusy[id]=1;feedErr[id]='';if(view==='news')renderNews();
   try{let items=[];
     if(STANDALONE){if(force)staticNews=null;const sn=await loadStatic(),x=sn?.sources?.[id];if(x&&Array.isArray(x.items)&&x.items.length&&Date.now()-x.at<3*3600e3){feeds[id]={at:x.at,items:x.items.filter(i=>i&&typeof i.t==='string'&&/^https:\/\//.test(i.u))};ls.set('snb.feeds',feeds);feedBusy[id]=0;if(view==='news')renderNews();return}}
-    if(s.rss)try{items=parseRss(await fetchText(s.rss))}catch{}
-    if(!items.length)items=parseHome(await fetchText(s.home),s.home);
+    if(s.gu){const j=await getJson('https://content.guardianapis.com/search?'+s.gu+'&order-by=newest&page-size=30&show-fields=trailText&api-key='+encodeURIComponent(guKey()));
+      items=(j.response?.results||[]).filter(r=>r.type==='article'&&typeof r.id==='string').map(r=>({t:clean(r.webTitle),u:String(r.webUrl),gid:r.id,d:clean(new DOMParser().parseFromString(r.fields?.trailText||'','text/html').body.textContent).slice(0,220),at:Date.parse(r.webPublicationDate)||0}))}
+    if(!s.gu&&s.rss)try{items=parseRss(await fetchText(s.rss))}catch{}
+    if(!s.gu&&!items.length)items=parseHome(await fetchText(s.home),s.home);
     if(!items.length)throw new Error('empty');
     feeds[id]={at:Date.now(),items};ls.set('snb.feeds',feeds)}
   catch(e){feedErr[id]=String(e&&e.message||e).startsWith('EPERM')?'Bạn chưa cho phép app chạy lệnh trên máy, nên chưa lấy được tin.':'Không tải được tin từ nguồn này. Thử lại sau, hoặc chọn nguồn khác.'}
@@ -414,7 +426,11 @@ function extract(html,url){const d=new DOMParser().parseFromString(html,'text/ht
 async function openNews(it){
   if(artBusy)return;const have=arts.find(a=>a.url===it.u);if(have){cur=have.id;setView('read');scrollTo(0,0);return}
   artBusy=it.u;renderNews();
-  try{const {title,paras}=extract(await fetchText(it.u),it.u);
+  try{let title,paras;
+    if(it.gid){const j=await getJson('https://content.guardianapis.com/'+it.gid.split('/').map(encodeURIComponent).join('/')+'?show-fields=body&api-key='+encodeURIComponent(guKey()));
+      const d=new DOMParser().parseFromString(j.response?.content?.fields?.body||'','text/html');title=clean(j.response?.content?.webTitle||it.t);
+      paras=[...d.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>=25&&/[a-z]/.test(t))}
+    else ({title,paras}=extract(await fetchText(it.u),it.u));
     if(!paras.length)throw new Error('no text');
     let n=0;const ps=[];for(const p of paras){const ss=splitSentences(p).map(en=>({en,vi:''}));if(n+ss.length>200)break;n+=ss.length;ps.push(ss)}
     const a={id:Date.now().toString(36),title:title||it.t,url:it.u,src:SOURCES.find(x=>x.id===srcId)?.name||new URL(it.u).hostname,created:Date.now(),paras:ps,gloss:{}};
@@ -450,29 +466,33 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
 }).catch(()=>{deskState='unavailable';if(view==='news')renderNews()});
 
 /* ---------- standalone: Gemini API ---------- */
-const GMODELS=['gemini-3.5-flash','gemini-3.1-flash-lite','gemini-2.5-flash','gemini-2.5-flash-lite'];
+const GMODELS=['gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'];
+const noThink=new Set(['gemini-2.5-flash-lite','gemini-2.5-flash']);
 function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
   const call=async(input,tier,json)=>{
-    const model=tier==='quick'?ls.get('snb.gmq','gemini-3.1-flash-lite'):ls.get('snb.gm','gemini-3.5-flash');
+    const model=tier==='quick'?ls.get('snb.gmq2','gemini-2.5-flash-lite'):ls.get('snb.gm2','gemini-3.1-flash-lite');
     const contents=typeof input==='string'?[{role:'user',parts:[{text:input}]}]:input.map(m=>({role:m.role==='assistant'?'model':'user',parts:[{text:m.content}]}));
     const r=await fetch('https://generativelanguage.googleapis.com/v1beta/models/'+encodeURIComponent(model)+':generateContent',{method:'POST',headers:{'content-type':'application/json','x-goog-api-key':key},
-      body:JSON.stringify({contents,generationConfig:json?{responseMimeType:'application/json'}:{}})});
+      body:JSON.stringify({contents,generationConfig:{...(json?{responseMimeType:'application/json'}:{}),...(noThink.has(model)?{}:{thinkingConfig:{thinkingLevel:'low'}})}})});
+    if(r.status===400&&!noThink.has(model)){noThink.add(model);return call(input,tier,json)}
     if(!r.ok){const e=new Error('gemini '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===400||r.status===401||r.status===403)?'bad_key':'error';throw e}
     const d=await r.json();return (d.candidates?.[0]?.content?.parts||[]).map(p=>p.text||'').join('')};
   const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
   f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
   return f}
-function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm','gemini-3.5-flash'),mq=ls.get('snb.gmq','gemini-3.1-flash-lite');
+function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.1-flash-lite'),mq=ls.get('snb.gmq2','gemini-2.5-flash-lite'),px=ls.get('snb.px',''),gk=ls.get('snb.gukey','');
   const opts=v=>GMODELS.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
   $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (Gemini miễn phí)</h2>
   <ol class="steps"><li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, đăng nhập Google và bấm “Create API key”.</li><li>Sao chép key và dán vào ô dưới đây, rồi bấm Lưu.</li></ol><br>
   <form class="form" id="sf"><label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
-  <label>Model cho dịch và ngữ pháp<select id="sM" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(m)}</select></label>
+  <label>Model cho dịch và ngữ pháp (flash-lite là nhanh nhất)<select id="sM" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(m)}</select></label>
   <label>Model cho tra từ (nhanh)<select id="sQ" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(mq)}</select></label>
+  <label>Proxy riêng (Cloudflare Worker, không bắt buộc, giúp mở bài báo Việt Nam nhanh hơn)<input id="sP" type="url" value="${esc(px)}" placeholder="https://doc-bao.ten-ban.workers.dev"></label>
+  <label>Guardian API key (không bắt buộc, mặc định dùng key thử “test”)<input id="sG" autocomplete="off" value="${esc(gk)}" placeholder="test"></label>
   <div><button class="pri">Lưu</button> <span id="sMsg" class="meta"></span></div></form>
   <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Google, không qua máy chủ nào khác. Với gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và giới hạn số lượt gọi mỗi phút/ngày. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
 document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();e.stopImmediatePropagation();
-  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm',$('#sM').value);ls.set('snb.gmq',$('#sQ').value);sample=gemini();
+  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());sample=gemini();
   $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
 if(STANDALONE){const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=gemini();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
