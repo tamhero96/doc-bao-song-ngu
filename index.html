@@ -334,7 +334,7 @@ render();
 const chats={};
 const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');
 function gramHtml(i,c){return c.map((m,k)=>k===0?'':m.role==='user'?`<div class="q">${esc(m.content)}</div>`:`<div class="gt">${fmt(m.content)}</div>`).join('')+
-  `<div class="gt" id="gs${i}"></div><form data-gf="${i}"><input placeholder="Hỏi thêm về câu này, ví dụ: vì sao dùng thì hiện tại hoàn thành?" aria-label="Câu hỏi"><button class="pri">Hỏi</button></form>`}
+  `<div class="gt" id="gs${i}"></div><form data-gf="${i}"><input placeholder="Hỏi thêm về câu này" aria-label="Câu hỏi"><button class="pri">Hỏi</button></form>`}
 async function askGram(i,q){
   const a=art(),s=sents(a)[i],box=$('#g'+i);if(!box)return;
   const c=chats[a.id+':'+i]||(chats[a.id+':'+i]=[]);
@@ -518,7 +518,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDef
 if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
   const hp=$('#hPW');hp.hidden=false;hp.value=ls.get('snb.pass','');hp.classList.toggle('ok',!!hp.value);
   const savePw=()=>{ls.set('snb.pass',hp.value);sample=pickAI();hp.classList.toggle('ok',!!hp.value);if(view==='read')renderRead()};
-  hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
+  hp.addEventListener('input',savePw);hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
   const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
 
