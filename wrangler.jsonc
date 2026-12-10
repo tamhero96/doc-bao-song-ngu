@@ -1,0 +1,8 @@
+// Cấu hình cho Cloudflare Workers Builds: triển khai proxy trong cloudflare-worker/worker.js
+{
+  "name": "doc-bao-song-ngu",
+  "main": "cloudflare-worker/worker.js",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": true,
+  "preview_urls": false
+}
