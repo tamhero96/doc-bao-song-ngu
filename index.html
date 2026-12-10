@@ -240,7 +240,7 @@ function renderVocab(){
   <td><b>${esc(e.lemma||e.w)}</b><br><span class="meta">${esc(e.pos||'')} ${esc(e.ipa||'')}</span></td><td>${e.lv?`<span class="lv ${esc(e.lv)}">${esc(e.lv)}</span>`:''}</td>
   <td>${esc(e.vi)}<br><span class="meta">${esc(e.note||'')}</span></td><td class="meta">${esc(e.ctx||'')}</td><td><button class="x" data-dw="${esc(e.lemma||e.w)}" aria-label="Xoá từ">×</button></td></tr>`).join('')}</tbody></table>`
   :`<p class="empty">Chưa có từ nào. Khi đọc, bấm vào một từ rồi chọn “Lưu vào sổ từ”.</p>`}</div>`}
-function render(){renderLib();renderCount();if(view==='set')renderSet();else if(view==='news')renderNews();else if(view==='add')renderAdd();else if(view==='vocab')renderVocab();else renderRead()}
+function render(){renderLib();renderCount();if(view==='login')renderLogin();else if(view==='set')renderSet();else if(view==='news')renderNews();else if(view==='add')renderAdd();else if(view==='vocab')renderVocab();else renderRead()}
 
 /* ---------- AI ---------- */
 const STANDALONE=!window.claude;
@@ -496,6 +496,20 @@ function gemini(){const key=ls.get('snb.gkey',''),pw=ls.get('snb.pass','');if(!k
   const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
   f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
   return f}
+function renderLogin(){
+  $('#main').innerHTML=`<div class="sec" style="max-width:420px;margin:8vh auto 0;text-align:center"><h2 style="font:700 34px/1.1 Newsreader,serif;color:var(--ink);margin:0 0 10px">Đọc báo song ngữ</h2>
+  <p class="meta" style="font-size:15px">Nhập mật khẩu để bật dịch và giải thích bằng AI.</p>
+  <form id="lf" class="form" style="margin-top:18px"><input id="lPW" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu" autofocus>
+  <button class="pri">Vào</button><p class="err" id="lE"></p></form>
+  <p class="meta" style="margin-top:18px"><a href="#" id="lSkip">Dùng API key riêng</a> · <a href="#" id="lNo">Đọc không cần AI</a></p></div>`;
+  setTimeout(()=>$('#lPW')?.focus(),50)}
+document.addEventListener('submit',async e=>{if(e.target.id!=='lf')return;e.preventDefault();e.stopImmediatePropagation();
+  const pw=$('#lPW').value;if(!pw)return;$('#lE').textContent='Đang kiểm tra…';
+  try{const r=await fetch(PX()+'/ai/check',{method:'POST',headers:{'x-app-pass':pw}});
+    if(r.status===401){$('#lE').textContent='Sai mật khẩu.';return}if(!r.ok)throw 0}
+  catch{$('#lE').textContent='Không kết nối được máy chủ, thử lại sau.';return}
+  ls.set('snb.pass',pw);$('#hPW').value=pw;$('#hPW').classList.add('ok');sample=pickAI();setView('news')},true);
+document.addEventListener('click',e=>{if(e.target.id==='lSkip'){e.preventDefault();setView('set')}else if(e.target.id==='lNo'){e.preventDefault();setView('news')}});
 function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.1-flash-lite'),mq=ls.get('snb.gmq2','gemini-2.5-flash-lite'),px=ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev'),gk=ls.get('snb.gukey','');
   const opts=v=>GMODELS.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
   const SEL='style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)"',prov=ls.get('snb.prov','groq'),qm=ls.get('snb.qm','openai/gpt-oss-20b');
@@ -520,7 +534,7 @@ if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
   const savePw=()=>{ls.set('snb.pass',hp.value);sample=pickAI();hp.classList.toggle('ok',!!hp.value);if(view==='read')renderRead()};
   hp.addEventListener('input',savePw);hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
   const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
-  $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
+  $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'login')}
 
 /* ---------- connect capabilities ---------- */
 (window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{if(STANDALONE)return;sample=s;if(view==='read')renderRead()}).catch(()=>{});

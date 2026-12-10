@@ -21,6 +21,7 @@ function same(a, b) {
 async function ai(request, env, path) {
   if (request.method !== 'POST') return text('Chỉ nhận POST', 405);
   if (!env.APP_PASS || !same(request.headers.get('x-app-pass') || '', env.APP_PASS)) return text('Sai mật khẩu app', 401);
+  if (path === '/ai/check') return text('ok', 200);
   const body = await request.text();
   let res;
   if (path === '/ai/groq') {
