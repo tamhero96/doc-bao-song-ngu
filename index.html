@@ -245,7 +245,7 @@ function render(){renderLib();renderCount();if(view==='login')renderLogin();else
 const STANDALONE=!window.claude;
 const SYS_VI="Bạn là trợ lý học tiếng Anh cho người Việt. Mọi giải thích, nghĩa và câu trả lời PHẢI viết bằng tiếng Việt; chỉ giữ nguyên tiếng Anh cho các từ hoặc cụm được trích từ câu gốc. Khi được yêu cầu trả JSON thì chỉ trả JSON.";
 const NOAI=()=>STANDALONE?'Chưa có API key cho AI. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
-const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key hoặc mật khẩu app không đúng. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
+const AIERR=(e,d)=>(e&&e.code==='bad_key'&&STANDALONE&&setTimeout(()=>{ls.set('snb.pass','');sample=pickAI();setView('login')},1500),0)||e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key hoặc mật khẩu app không đúng. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
 function aiMissing(){$('#prog')&&($('#prog').textContent=NOAI())}
 async function translate(a){
   if(busy)return;if(!sample){aiMissing();return}
@@ -464,7 +464,9 @@ function renderNews(noT){if(!noT)setTimeout(()=>transTitles(srcId),0);
    ${feedErr[srcId]?`<p class="err">${esc(feedErr[srcId])}</p>`:''}
    ${artBusy?`<p class="meta">Đang lấy nội dung bài…</p>`:''}
    <ul class="news">${items.map((it,i)=>`<li><button data-ni="${i}" class="${arts.some(a=>a.url===it.u)?'done':''}"><h3>${esc(it.t)}</h3><p class="tvi">${tvi[it.t]?esc(tvi[it.t]):sample&&!tFail[srcId]?'Đang dịch tiêu đề…':''}</p>${it.at?`<small>${esc(new Date(it.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}</small>`:''}</button></li>`).join('')}</ul>
-   ${!items.length&&!feedBusy[srcId]&&!feedErr[srcId]?'<p class="empty">Chưa có tin. Bấm “Tải lại”.</p>':''}</div>`}
+   ${!items.length&&!feedBusy[srcId]&&!feedErr[srcId]?'<p class="empty">Chưa có tin. Bấm “Tải lại”.</p>':''}
+   ${STANDALONE?`<p class="note" style="margin-top:24px">${sample?'AI đang bật.':'AI chưa bật.'} <a href="#" id="toLogin">Nhập mật khẩu</a></p>`:''}</div>`}
+document.addEventListener('click',e=>{if(e.target.id==='toLogin'){e.preventDefault();setView('login')}});
 document.addEventListener('click',async ev=>{const t=ev.target;
   const sb=t.closest('[data-src]');if(sb){srcId=sb.dataset.src;tFail[srcId]=0;ls.set('snb.src',srcId);renderNews();loadFeed(srcId);return}
   if(t.id==='rf'){loadFeed(srcId,true);return}
@@ -545,7 +547,8 @@ if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
   const savePw=()=>{ls.set('snb.pass',hp.value);sample=pickAI();hp.classList.toggle('ok',!!hp.value);if(view==='read')renderRead()};
   hp.addEventListener('input',savePw);hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
   const b=$('#nSet');b.onclick=()=>setView('set');sample=pickAI();
-  $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'login')}
+  $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'login');
+  const pw0=ls.get('snb.pass','');if(pw0&&!ls.get('snb.qkey','')&&!ls.get('snb.gkey',''))fetch(PX()+'/ai/check',{method:'POST',headers:{'x-app-pass':pw0}}).then(r=>{if(r.status===401){ls.set('snb.pass','');sample=pickAI();setView('login')}}).catch(()=>{})}
 
 if(!STANDALONE)setView('news');
 /* ---------- connect capabilities ---------- */
