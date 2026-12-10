@@ -14,9 +14,11 @@
 
 ## Cách chạy
 
-### 1. Bản web độc lập (GitHub Pages), dùng Gemini miễn phí
+### 1. Bản web độc lập (GitHub Pages), dùng AI miễn phí
 
-Mở trang GitHub Pages của repo, vào mục **Cài đặt** và dán Gemini API key miễn phí (tạo tại [Google AI Studio](https://aistudio.google.com/apikey)). Key chỉ lưu trong trình duyệt của bạn (localStorage) và được gửi thẳng tới Google.
+Mở trang GitHub Pages của repo, vào mục **Cài đặt** và dán API key miễn phí của **Groq** (nhanh nhất, tạo tại [console.groq.com/keys](https://console.groq.com/keys)) hoặc **Gemini** (tạo tại [Google AI Studio](https://aistudio.google.com/apikey)). Key chỉ lưu trong trình duyệt của bạn (localStorage).
+
+- Groq mặc định dùng model `openai/gpt-oss-20b`.
 
 - Mặc định dùng model `gemini-3.1-flash-lite` để dịch và giải thích ngữ pháp, `gemini-2.5-flash-lite` để tra từ (nhanh nhất); đổi được trong mục Cài đặt.
 - Gói miễn phí bị giới hạn số lượt gọi, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm.

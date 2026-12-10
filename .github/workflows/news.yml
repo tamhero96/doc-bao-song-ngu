@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  pages: write
 
 concurrency:
   group: news
@@ -29,3 +30,7 @@ jobs:
           git add data/news.json
           git diff --cached --quiet || git commit -m "Cập nhật tin mới"
           git push
+      - name: Cập nhật GitHub Pages
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST repos/${{ github.repository }}/pages/builds

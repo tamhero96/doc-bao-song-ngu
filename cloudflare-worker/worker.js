@@ -1,6 +1,6 @@
 // Proxy riêng cho app "Đọc báo song ngữ", chạy miễn phí trên Cloudflare Workers.
 // Chỉ cho phép tải trang từ các báo trong danh sách ALLOW, để không bị người khác lạm dụng.
-const ALLOW = ['vnexpress.net', 'tuoitre.vn', 'vietnamnews.vn', 'vietnamnet.vn', 'vietnamplus.vn', 'hanoitimes.vn'];
+const ALLOW = ['content.guardianapis.com', 'vnexpress.net', 'tuoitre.vn', 'vietnamnews.vn', 'vietnamnet.vn', 'vietnamplus.vn', 'hanoitimes.vn'];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
 const CORS = { 'access-control-allow-origin': '*' };
 

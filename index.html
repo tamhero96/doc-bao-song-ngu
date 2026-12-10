@@ -242,8 +242,8 @@ function render(){renderLib();renderCount();if(view==='set')renderSet();else if(
 
 /* ---------- AI ---------- */
 const STANDALONE=!window.claude;
-const NOAI=()=>STANDALONE?'Chưa có Gemini API key. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
-const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'Gemini API key không hợp lệ. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
+const NOAI=()=>STANDALONE?'Chưa có API key cho AI. Vào mục “Cài đặt” để nhập key miễn phí.':'Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';
+const AIERR=(e,d)=>e&&e.code==='rate_limited'?'AI đang bận hoặc hết lượt miễn phí, đợi một lát rồi thử lại.':e&&e.code==='bad_key'?'API key không hợp lệ. Kiểm tra lại trong mục “Cài đặt”.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':d;
 function aiMissing(){$('#prog')&&($('#prog').textContent=NOAI())}
 async function translate(a){
   if(busy)return;if(!sample){aiMissing();return}
@@ -262,7 +262,7 @@ ${batch.map(i=>i+'. '+flat[i].en).join('\n')}`;
       for(const x of (r&&r.s)||[]){const s=flat[x.i];if(s&&batch.includes(x.i)&&typeof x.vi==='string')s.vi=x.vi}
       for(const g of (r&&r.g)||[]){if(g&&typeof g.w==='string'&&LV.includes(g.lv))a.gloss[g.w.toLowerCase()]={w:String(g.w),lemma:String(g.lemma||g.w),lv:g.lv,pos:String(g.pos||''),ipa:String(g.ipa||''),vi:String(g.vi||''),note:String(g.note||'')}}
       await saveArt(a);if(cur===a.id&&view==='read'&&!document.querySelector('.gram:not([hidden])'))renderRead();};
-  const queue=[...batches];const worker=async()=>{while(queue.length&&!fail){const bt=queue.shift();try{await run(bt)}catch(e){fail=e}}};
+  const queue=[...batches];const worker=async()=>{while(queue.length&&!fail){const bt=queue.shift();try{await run(bt)}catch(e){if(e&&e.code==='rate_limited'){await new Promise(r=>setTimeout(r,10000));try{await run(bt)}catch(e2){fail=e2}}else fail=e}}};
   if(queue.length)await run(queue.shift()).catch(e=>fail=e);
   await Promise.all([worker(),worker(),worker()]);
   if(fail){busy=false;render();const p=$('#prog');if(p)p.textContent=AIERR(fail,'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.');return}
@@ -369,7 +369,7 @@ const SOURCES=[
  {id:'guvn',name:'Guardian: Việt Nam',gu:'q=vietnam'},
  {id:'guw',name:'Guardian: Thế giới',gu:'section=world'}];
 const guKey=()=>ls.get('snb.gukey','')||'test';
-async function getJson(url){if(desk?.childProcess)return JSON.parse(await curlText(url));const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);return r.json()}
+async function getJson(url){if(desk?.childProcess)return JSON.parse(await curlText(url));const px=ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev');const r=await fetch(/^https:\/\//.test(px)?px.replace(/\/?$/,'/')+'?url='+encodeURIComponent(url):url);if(!r.ok)throw new Error('http '+r.status);return r.json()}
 let desk=null,deskState='checking',srcId=ls.get('snb.src','vne'),feeds=ls.get('snb.feeds',{}),feedBusy={},feedErr={},artBusy='';
 if(!SOURCES.some(x=>x.id===srcId))srcId='vne';
 const UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
@@ -468,6 +468,17 @@ function drawIcon(){const c=document.createElement('canvas');c.width=c.height=25
 /* ---------- standalone: Gemini API ---------- */
 const GMODELS=['gemini-3.1-flash-lite','gemini-2.5-flash-lite','gemini-3.5-flash','gemini-2.5-flash'];
 const noThink=new Set(['gemini-2.5-flash-lite','gemini-2.5-flash']);
+function groq(){const key=ls.get('snb.qkey','');if(!key)return null;
+  const call=async(input,tier,json)=>{const model=ls.get('snb.qm','openai/gpt-oss-20b');
+    const messages=typeof input==='string'?[{role:'user',content:input}]:input.map(m=>({role:m.role,content:m.content}));
+    const body={model,messages,temperature:0.3,...(json?{response_format:{type:'json_object'}}:{}),...(/gpt-oss|qwen/.test(model)?{reasoning_effort:'low'}:{})};
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+key},body:JSON.stringify(body)});
+    if(!r.ok){const e=new Error('groq '+r.status);e.code=r.status===429||r.status===503?'rate_limited':(r.status===401||r.status===403)?'bad_key':'error';throw e}
+    const d=await r.json();return String(d.choices?.[0]?.message?.content||'')};
+  const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
+  f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
+  return f}
+const pickAI=()=>ls.get('snb.prov','groq')==='groq'?(groq()||gemini()):(gemini()||groq());
 function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
   const call=async(input,tier,json)=>{
     const model=tier==='quick'?ls.get('snb.gmq2','gemini-2.5-flash-lite'):ls.get('snb.gm2','gemini-3.1-flash-lite');
@@ -482,19 +493,24 @@ function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
   return f}
 function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.1-flash-lite'),mq=ls.get('snb.gmq2','gemini-2.5-flash-lite'),px=ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev'),gk=ls.get('snb.gukey','');
   const opts=v=>GMODELS.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
-  $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (Gemini miễn phí)</h2>
-  <ol class="steps"><li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, đăng nhập Google và bấm “Create API key”.</li><li>Sao chép key và dán vào ô dưới đây, rồi bấm Lưu.</li></ol><br>
-  <form class="form" id="sf"><label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
+  const SEL='style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)"',prov=ls.get('snb.prov','groq'),qm=ls.get('snb.qm','openai/gpt-oss-20b');
+  $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (miễn phí)</h2>
+  <p>Nên dùng <b>Groq</b>: nhanh nhất (trả lời trong khoảng 1 giây). Gemini là lựa chọn dự phòng.</p>
+  <ol class="steps"><li>Groq: mở <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, đăng nhập và bấm “Create API Key”.</li><li>Gemini: mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> và bấm “Create API key”.</li><li>Dán key vào ô tương ứng rồi bấm Lưu.</li></ol><br>
+  <form class="form" id="sf"><label>Dùng AI nào<select id="sV" ${SEL}><option value="groq"${prov==='groq'?' selected':''}>Groq (nhanh nhất)</option><option value="gemini"${prov==='gemini'?' selected':''}>Gemini</option></select></label>
+  <label>Groq API key<input id="sQK" type="password" autocomplete="off" value="${esc(ls.get('snb.qkey',''))}" placeholder="gsk_..."></label>
+  <label>Model Groq<select id="sQM" ${SEL}>${['openai/gpt-oss-20b','openai/gpt-oss-120b'].map(x=>`<option${x===qm?' selected':''}>${x}</option>`).join('')}</select></label>
+  <label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
   <label>Model cho dịch và ngữ pháp (flash-lite là nhanh nhất)<select id="sM" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(m)}</select></label>
   <label>Model cho tra từ (nhanh)<select id="sQ" style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)">${opts(mq)}</select></label>
   <label>Proxy riêng (Cloudflare Worker, không bắt buộc, giúp mở bài báo Việt Nam nhanh hơn)<input id="sP" type="url" value="${esc(px)}" placeholder="https://doc-bao.ten-ban.workers.dev"></label>
   <label>Guardian API key (không bắt buộc, mặc định dùng key thử “test”)<input id="sG" autocomplete="off" value="${esc(gk)}" placeholder="test"></label>
   <div><button class="pri">Lưu</button> <span id="sMsg" class="meta"></span></div></form>
-  <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Google, không qua máy chủ nào khác. Với gói miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm và giới hạn số lượt gọi mỗi phút/ngày. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
+  <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Groq hoặc Google. Gói miễn phí bị giới hạn số lượt gọi mỗi phút và mỗi ngày; với Gemini miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
 document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();e.stopImmediatePropagation();
-  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());sample=gemini();
+  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
   $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
-if(STANDALONE){const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=gemini();
+if(STANDALONE){const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
 
 /* ---------- connect capabilities ---------- */
