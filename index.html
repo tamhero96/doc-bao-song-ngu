@@ -110,8 +110,8 @@ td b{font:700 18px Newsreader,serif}
   <nav>
     <button id="nNews">Tin mới</button>
     <button id="nRead" aria-current="true" hidden>Đọc</button>
-    <button id="nAdd">+ Thêm bài</button>
-    <button id="nVocab">Sổ từ <span id="vCount"></span></button>
+    <button id="nAdd" hidden>+ Thêm bài</button>
+    <button id="nVocab" hidden>Sổ từ <span id="vCount"></span></button>
     <button id="nSet" hidden>Cài đặt</button>
     <input id="hPW" type="password" hidden autocomplete="current-password" placeholder="Mật khẩu app" aria-label="Mật khẩu app">
   </nav>
@@ -172,7 +172,7 @@ gloss:Object.fromEntries([
 ['evaluated','evaluate','B2','v.','/ɪˈvæljueɪt/','đánh giá','Xem xét kỹ để quyết định tốt hay chưa.']
 ].map(([k,l,lv,pos,ipa,vi,note])=>[k,{w:k,lemma:l,lv,pos,ipa,vi,note}]))};
 
-let arts=[],vocab={},cur='sample',view='read',showVi=true,showLv={B1:1,B2:1,C1:1},sample=null,db=null,uid=null,busy=false;
+let arts=[],vocab={},cur='',view='news',showVi=true,showLv={B1:1,B2:1,C1:1},sample=null,db=null,uid=null,busy=false;
 
 /* ---------- storage: db per person, localStorage cache ---------- */
 const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
@@ -194,8 +194,8 @@ function splitSentences(p){
   try{if(Intl.Segmenter)return [...new Intl.Segmenter('en',{granularity:'sentence'}).segment(p)].map(x=>x.segment.trim()).filter(Boolean)}catch{}
   return (p.match(/[^.!?]+(?:[.!?]+["'”’)]*|$)/g)||[p]).map(s=>s.trim()).filter(Boolean)}
 function tokens(s){return s.split(/([A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z])/g)}
-const all=()=>[SAMPLE,...arts];
-const art=()=>all().find(a=>a.id===cur)||SAMPLE;
+const all=()=>arts;
+const art=()=>arts.find(a=>a.id===cur)||arts[0]||null;
 
 /* ---------- rendering ---------- */
 function setView(v){view=v;for(const [b,n] of [['#nNews','news'],['#nRead','read'],['#nAdd','add'],['#nVocab','vocab'],['#nSet','set']])$(b).setAttribute('aria-current',v===n);
@@ -208,7 +208,7 @@ const pending=a=>sents(a).filter(s=>!s.vi).length;
 function wordHtml(w,a){const g=a.gloss[w.toLowerCase().replace('’',"'")];const lv=g&&LV.indexOf(g.lv)>=2?g.lv:'';
   return `<span class="w" tabindex="0" role="button" data-w="${esc(w)}"${lv?` data-lv="${lv}"`:''}>${esc(w)}</span>`}
 function sentHtml(s,i,a){return `<div class="s" data-i="${i}"><div class="en">${tokens(s.en).map((t,k)=>k%2?wordHtml(t,a):esc(t)).join('')}</div><div class="vi${s.vi?'':' wait'}">${s.vi?esc(s.vi):'Chưa dịch'}</div><button class="gbtn" data-g="${i}" aria-expanded="false">Giải thích ngữ pháp</button><div class="gram" id="g${i}" hidden></div></div>`}
-function renderRead(){
+function renderRead(){if(!art()){view='news';renderNews();return}
   const a=art();let i=0;const n=pending(a),tot=sents(a).length;
   const cls=[showVi?'':'hidevi',showLv.B1?'':'nob1',showLv.B2?'':'nob2',showLv.C1?'':'noc1'].join(' ');
   const counts={B1:0,B2:0,C1:0};for(const g of Object.values(a.gloss)){if(g.lv==='C2')counts.C1++;else if(counts[g.lv]!=null)counts[g.lv]++}
@@ -285,7 +285,7 @@ function popHtml(e,ctx){const k=e.lemma||e.w,saved=!!vocab[k];
   <div>${e.lv?`<span class="lv ${esc(e.lv)}">${esc(e.lv)}</span>`:''}<span class="ipa">${esc(e.pos)} ${esc(e.ipa)}</span></div>
   ${e.w&&e.w!==k.toLowerCase()?`<p class="meta">Dạng trong bài: ${esc(e.w)}</p>`:''}
   <div class="mean">${esc(e.vi)}</div>${e.note?`<p>${esc(e.note)}</p>`:''}
-  <div class="row"><button id="ps">Phát âm</button><button id="pv" class="${saved?'':'pri'}">${saved?'Đã lưu ✓':'Lưu vào sổ từ'}</button>${sample?`<button id="pm">Giải thích thêm</button>`:''}</div>`}
+  <div class="row"><button id="ps">Phát âm</button><button id="pv" style="display:none" class="${saved?'':'pri'}">${saved?'Đã lưu ✓':'Lưu vào sổ từ'}</button>${sample?`<button id="pm">Giải thích thêm</button>`:''}</div>`}
 async function openWord(el){
   hidePop();popEl=el;el.classList.add('on');const a=art(),w=el.dataset.w,lk=w.toLowerCase().replace('’',"'");
   const sEl=el.closest('.s'),ctx=sents(a)[+sEl.dataset.i]?.en||'';const p=$('#pop');p.hidden=false;place(el);
@@ -326,8 +326,8 @@ document.addEventListener('submit',async e=>{e.preventDefault();
   arts.unshift(a);cur=a.id;await saveArt(a);setView('read');translate(a)});
 addEventListener('resize',()=>popEl&&place(popEl));
 
-cur=ls.get('snb.cur','sample');if(!all().some(a=>a.id===cur))cur='sample';
-render();
+cur=ls.get('snb.cur','');
+renderCount();
 
 /* ---------- grammar ---------- */
 const chats={};
@@ -547,6 +547,7 @@ if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
   const b=$('#nSet');b.onclick=()=>setView('set');sample=pickAI();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'login')}
 
+if(!STANDALONE)setView('news');
 /* ---------- connect capabilities ---------- */
 (window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{if(STANDALONE)return;sample=s;if(view==='read')renderRead()}).catch(()=>{});
 (async()=>{
