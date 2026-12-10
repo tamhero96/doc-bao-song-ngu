@@ -138,7 +138,7 @@ td b{font:700 18px Newsreader,serif}
 <script>window.__errs=[];window.addEventListener('error',function(e){try{var m=(e.message||'Lỗi')+' @'+(e.lineno||'?')+':'+(e.colno||'?');window.__errs.push(m);var b=document.getElementById('errbox');if(!b){b=document.createElement('div');b.id='errbox';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#b00020;color:#fff;padding:10px;border-radius:8px;font:13px/1.4 sans-serif;white-space:pre-wrap';document.body.appendChild(b)}b.textContent='Lỗi trên máy này (chụp màn hình gửi Claude):\n'+window.__errs.join('\n')+'\n'+navigator.userAgent}catch(_){}});
 if(!Promise.any)Promise.any=function(a){return new Promise(function(res,rej){var n=0,errs=[],arr=Array.from(a);if(!arr.length)return rej(new Error('none'));arr.forEach(function(p,i){Promise.resolve(p).then(res,function(e){errs[i]=e;if(++n===arr.length)rej(new Error('all failed'))})})})};</script>
 <script>
-{
+(function(){
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const LV=['A1','A2','B1','B2','C1','C2'];
@@ -575,7 +575,7 @@ if(!STANDALONE)setView('news');
     if(!all().some(a=>a.id===cur))cur='sample';render();
   }catch{storeMsg('Bài và sổ từ đang lưu trên trình duyệt này.')}
 })();
-}
+})();
 </script>
 </body>
 </html>
