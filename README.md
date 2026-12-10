@@ -20,7 +20,8 @@ Mở trang GitHub Pages của repo, vào mục **Cài đặt** và dán Gemini A
 
 - Mặc định dùng model `gemini-3.5-flash` để dịch và giải thích ngữ pháp, `gemini-3.1-flash-lite` để tra từ; đổi được trong mục Cài đặt.
 - Gói miễn phí bị giới hạn số lượt gọi, và Google có thể dùng nội dung gửi lên để cải thiện sản phẩm.
-- Mục **Tin mới** tải tin qua proxy CORS công cộng (allorigins.win, corsproxy.io), nên đôi khi có thể chậm hoặc lỗi. Lúc đó bạn dán bài vào mục "+ Thêm bài".
+- Mục **Tin mới** đọc danh sách tiêu đề từ `data/news.json`. File này được GitHub Actions (`.github/workflows/news.yml`) cập nhật 30 phút một lần, nên tải gần như tức thì. Nội dung bài chỉ được tải khi bạn bấm vào một tin, qua proxy CORS công cộng (allorigins.win, corsproxy.io). Nếu proxy lỗi, bạn dán bài vào mục "+ Thêm bài".
+- Repo chỉ lưu tiêu đề, link và mô tả ngắn, không lưu toàn văn bài báo.
 - Bài đã dịch và sổ từ được lưu trong trình duyệt.
 
 ### 2. Claude artifact trên claude.ai

@@ -369,9 +369,11 @@ const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=
 async function fetchText(url){
   if(desk?.childProcess)return curlText(url);
   if(!/^https:\/\//.test(url))throw new Error('bad url');
-  let last;for(const px of PROXIES){try{const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
-    const r=await fetch(px(url),{signal:ctl.signal});clearTimeout(tm);if(r.ok){const t=await r.text();if(t.length>200)return t}last=new Error('proxy '+r.status)}catch(e){last=e}}
-  throw last||new Error('fetch failed')}
+  const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
+  try{return await Promise.any(PROXIES.map(async px=>{const r=await fetch(px(url),{signal:ctl.signal});if(!r.ok)throw new Error('proxy '+r.status);const t=await r.text();if(t.length<200)throw new Error('short');return t}))}
+  catch{throw new Error('fetch failed')}finally{clearTimeout(tm);ctl.abort()}}
+let staticNews=null;
+async function loadStatic(){if(staticNews)return staticNews;try{const r=await fetch('data/news.json?t='+Date.now());if(r.ok)staticNews=await r.json()}catch{}return staticNews}
 function curlText(url){return new Promise((ok,no)=>{
   if(!/^https:\/\/[^\s"'<>]+$/.test(url))return no(new Error('bad url'));
   let out='',err='';const p=desk.childProcess.spawn('curl',['-sSL','--compressed','--max-time','25','-A',UA,url]);
@@ -394,6 +396,7 @@ async function loadFeed(id,force){
   if(!force&&feeds[id]&&Date.now()-feeds[id].at<15*60e3){return}
   feedBusy[id]=1;feedErr[id]='';if(view==='news')renderNews();
   try{let items=[];
+    if(STANDALONE){if(force)staticNews=null;const sn=await loadStatic(),x=sn?.sources?.[id];if(x&&Array.isArray(x.items)&&x.items.length&&Date.now()-x.at<3*3600e3){feeds[id]={at:x.at,items:x.items.filter(i=>i&&typeof i.t==='string'&&/^https:\/\//.test(i.u))};ls.set('snb.feeds',feeds);feedBusy[id]=0;if(view==='news')renderNews();return}}
     if(s.rss)try{items=parseRss(await fetchText(s.rss))}catch{}
     if(!items.length)items=parseHome(await fetchText(s.home),s.home);
     if(!items.length)throw new Error('empty');
