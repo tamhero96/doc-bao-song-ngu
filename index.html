@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Đọc báo song ngữ</title>
+<meta name="claude:search" content="Ứng dụng đọc báo tiếng Anh song ngữ Anh–Việt: dán bài báo tiếng Anh, xem bản dịch tiếng Việt dưới từng câu, bấm vào bất kỳ từ nào để xem nghĩa, phiên âm và giải thích. Từ vựng khó trình độ B1, B2, C1 được tô màu, có sổ từ để lưu và ôn lại. Giống một tờ báo in có chú giải, kiểu bilingual reader hay trình đọc báo học ngoại ngữ.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,500;6..72,700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, studious, a quiet reading room
+   IDEA: a printed bilingual newspaper with interlinear translation and a margin glossary
+   PICTURE: the article itself, set like a broadsheet column, words underlined by level
+   COLOUR and TYPE: newsprint white, ink black, press red accent; levels in yellow, orange, red. Newsreader + Be Vietnam Pro
+   LAYOUT: masthead, library rail left, reading column centre; stacks below 860px */
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf8,#141413);--paper:light-dark(#fff,#1d1c1a);--ink:light-dark(#141414,#ecebe6);--mute:light-dark(#62615c,#a3a19a);--line:light-dark(#e3e1da,#34332f);--red:light-dark(#b3141f,#ff6b6b);--vi:light-dark(#2f5d50,#8fd1bb);
+--b1:light-dark(#e9b500,#e8c34a);--b2:light-dark(#e8730c,#ff9a40);--c1:light-dark(#c8102e,#ff6b7d);--hl:light-dark(#fff4cc,#3a3420)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Be Vietnam Pro",system-ui,sans-serif;overflow-x:clip}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--paper)}
+button.pri{background:var(--red);border-color:var(--red);color:#fff;font-weight:600}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,.w:focus-visible{outline:3px solid var(--b1);outline-offset:2px}
+input,textarea{width:100%;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--paper)}
+a{color:var(--red)}
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px max(4vw,16px);border-bottom:3px double var(--ink);background:var(--paper)}
+header h1{font:700 clamp(24px,3vw,32px)/1.05 Newsreader,Georgia,serif;margin:0;letter-spacing:-.01em}
+header h1 span{color:var(--red)}
+nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+nav button[aria-current=true]{border-color:var(--ink);font-weight:600}
+.wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0;max-width:1240px;margin:0 auto}
+aside{border-right:1px solid var(--line);padding:20px 16px;min-height:calc(100vh - 80px)}
+aside h2,.sec h2{font:600 13px/1.3 "Be Vietnam Pro";color:var(--mute);margin:0 0 10px}
+.lib{list-style:none;margin:0 0 24px;padding:0}
+.lib li{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+.lib li button.open{flex:1;border:0;background:none;text-align:left;padding:10px 4px;font:500 15px/1.35 Newsreader,serif;min-height:44px}
+.lib li[aria-current=true] button.open{color:var(--red)}
+.lib small{display:block;font:400 12px "Be Vietnam Pro";color:var(--mute)}
+.x{border:0;background:none;color:var(--mute);padding:0 10px;font-size:20px}
+.src a{display:block;padding:6px 0;font-size:14px}
+main{padding:clamp(20px,4vw,48px) max(4vw,16px);max-width:820px;width:100%}
+.meta{font-size:13px;color:var(--mute);margin:0 0 8px}
+.art h2{font:700 clamp(30px,4.2vw,46px)/1.08 Newsreader,Georgia,serif;margin:0 0 14px;text-wrap:balance}
+.bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 22px;padding:10px 0;border-block:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:3}
+.bar label{display:flex;align-items:center;gap:6px;font-size:14px;min-height:44px;padding:0 6px;cursor:pointer}
+.bar input{width:18px;height:18px}
+.key{display:inline-block;width:14px;height:4px;border-radius:2px;vertical-align:middle}
+.prog{font-size:14px;color:var(--mute);margin-left:auto}
+.para{margin:0 0 26px}
+.s{margin:0 0 12px;padding:2px 0 2px 12px;border-left:2px solid transparent}
+.s:hover{border-left-color:var(--line)}
+.en{font:400 clamp(19px,2.1vw,21px)/1.6 Newsreader,Georgia,serif}
+.vi{font-size:16px;line-height:1.55;color:var(--vi);margin-top:2px}
+.vi.wait{color:var(--mute);font-style:italic}
+.hidevi .vi{display:none}.hidevi .s.show .vi{display:block}
+.hidevi .s{cursor:pointer}
+.w{cursor:pointer;border-radius:3px;text-decoration:none}
+.w:hover{background:var(--hl)}
+.w.on{background:var(--hl)}
+.w[data-lv=B1]{box-shadow:inset 0 -3px 0 var(--b1)}
+.w[data-lv=B2]{box-shadow:inset 0 -3px 0 var(--b2)}
+.w[data-lv=C1],.w[data-lv=C2]{box-shadow:inset 0 -3px 0 var(--c1)}
+.nob1 .w[data-lv=B1],.nob2 .w[data-lv=B2],.noc1 .w[data-lv=C1],.noc1 .w[data-lv=C2]{box-shadow:none}
+.note{font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding-top:12px}
+.pop{position:fixed;z-index:20;width:min(380px,calc(100vw - 24px));background:var(--paper);border:1px solid var(--line);border-radius:12px;box-shadow:0 18px 50px rgb(0 0 0/.22);padding:16px 18px}
+.pop[hidden]{display:none}
+.pop h3{font:700 26px/1.1 Newsreader,serif;margin:0 30px 4px 0}
+.pop .ipa{color:var(--mute);font-size:15px}
+.lv{display:inline-block;font:700 12px/1 "Be Vietnam Pro";padding:4px 7px;border-radius:5px;color:#111;margin-right:6px;vertical-align:2px}
+.lv.B1{background:var(--b1)}.lv.B2{background:var(--b2)}.lv.C1,.lv.C2{background:var(--c1);color:#fff}.lv.A1,.lv.A2{background:var(--line);color:var(--ink)}
+.pop .mean{font-size:18px;font-weight:600;margin:10px 0 4px}
+.pop p{margin:6px 0;font-size:15px}
+.pop .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.pop .close{position:absolute;top:6px;right:6px;border:0;background:none;font-size:22px;padding:0 12px}
+@media(max-width:860px){.wrap{grid-template-columns:1fr}aside{border-right:0;border-bottom:1px solid var(--line);min-height:0}.side-hide aside{display:none}
+.pop{left:12px!important;right:12px;top:auto!important;bottom:12px;width:auto}}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin:0 0 16px}.tabs button{flex:none}.tabs button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.news{list-style:none;margin:0;padding:0}.news li{border-bottom:1px solid var(--line)}
+.news button{all:unset;box-sizing:border-box;display:block;width:100%;padding:14px 4px;cursor:pointer}.news button:hover h3{color:var(--red)}.news button:focus-visible{outline:3px solid var(--b1)}
+.news h3{font:600 20px/1.3 Newsreader,Georgia,serif;margin:0 0 4px}.news p{margin:0;color:var(--mute);font-size:15px}.news small{color:var(--mute);font-size:13px}
+.news .done h3::after{content:" · đã lưu";font:400 13px "Be Vietnam Pro";color:var(--vi)}
+.callout{border:1px solid var(--line);background:var(--paper);border-radius:10px;padding:16px 18px;margin:0 0 18px}
+.gbtn{border:0;background:none;color:var(--mute);font-size:13px;padding:0 6px;min-height:36px;opacity:0;transition:opacity .15s}
+.s:hover .gbtn,.s:focus-within .gbtn,.gbtn[aria-expanded=true]{opacity:1}@media(hover:none){.gbtn{opacity:1}}
+.gbtn:hover{color:var(--red)}
+.gram{margin:6px 0 14px;padding:14px 16px;border-radius:10px;background:var(--paper);border:1px solid var(--line);font-size:15px;line-height:1.6;cursor:auto}
+.gram[hidden]{display:none}.gram .gt{white-space:pre-wrap}.gram b{color:var(--ink)}
+.gram .q{margin:12px 0 4px;font-weight:600;color:var(--red)}
+.gram form{display:flex;gap:8px;margin-top:12px}.gram input{flex:1;padding:8px 12px}
+.form{display:grid;gap:14px;max-width:720px}
+.form textarea{min-height:300px;font:17px/1.55 Newsreader,serif}
+.form label{font-weight:600;font-size:14px;display:grid;gap:6px}
+.steps{margin:0;padding-left:20px;color:var(--mute);font-size:15px}
+.err{color:var(--red);font-size:14px}
+table{width:100%;border-collapse:collapse}td,th{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:600}
+td b{font:700 18px Newsreader,serif}
+.empty{color:var(--mute);padding:30px 0}
+@media(prefers-reduced-motion:no-preference){.pop{animation:up .16s ease-out}@keyframes up{from{opacity:0;transform:translateY(6px)}}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:6em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:5.5em;margin-inline-start:-6em;color:var(--mute);font-size:13px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <h1>Đọc báo <span>song ngữ</span></h1>
+  <nav>
+    <button id="nNews">Tin mới</button>
+    <button id="nRead" aria-current="true">Đọc</button>
+    <button id="nAdd">+ Thêm bài</button>
+    <button id="nVocab">Sổ từ <span id="vCount"></span></button>
+  </nav>
+</header>
+<div class="wrap" id="wrap">
+  <aside>
+    <h2>Bài đã lưu</h2>
+    <ul class="lib" id="lib"></ul>
+    <h2>Nguồn báo tiếng Anh của Việt Nam</h2>
+    <div class="src">
+      <a href="https://e.vnexpress.net/" target="_blank" rel="noopener">VnExpress International</a>
+      <a href="https://news.tuoitre.vn/" target="_blank" rel="noopener">Tuoi Tre News</a>
+      <a href="https://vietnamnews.vn/" target="_blank" rel="noopener">Viet Nam News</a>
+      <a href="https://vietnamnet.vn/en" target="_blank" rel="noopener">VietNamNet Global</a>
+      <a href="https://en.vietnamplus.vn/" target="_blank" rel="noopener">VietnamPlus</a>
+      <a href="https://hanoitimes.vn/" target="_blank" rel="noopener">Hanoi Times</a>
+    </div>
+    <p class="note" id="store">Đang kết nối nơi lưu trữ…</p>
+  </aside>
+  <main id="main"></main>
+</div>
+<div class="pop" id="pop" hidden role="dialog" aria-label="Giải thích từ"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const LV=['A1','A2','B1','B2','C1','C2'];
+const SAMPLE={id:'sample',title:"Hanoi's Old Quarter tries car-free nights",src:'Bài mẫu',url:'',created:Date.now(),sample:true,
+paras:[[
+{en:"Hanoi is expanding its pedestrian zones around Hoan Kiem Lake in an effort to attract more visitors after dark.",vi:"Hà Nội đang mở rộng các khu phố đi bộ quanh hồ Hoàn Kiếm nhằm thu hút thêm du khách vào buổi tối."},
+{en:"Starting next month, several streets in the Old Quarter will be closed to motorbikes from Friday to Sunday evening.",vi:"Từ tháng sau, một số tuyến phố trong khu phố cổ sẽ cấm xe máy từ tối thứ Sáu đến tối Chủ nhật."},
+{en:"Local authorities say the scheme will boost spending at small shops and street food stalls.",vi:"Chính quyền địa phương cho biết chương trình này sẽ thúc đẩy chi tiêu tại các cửa hàng nhỏ và quầy ăn đường phố."},
+{en:"However, some residents have expressed concern about noise and limited parking.",vi:"Tuy nhiên, một số cư dân bày tỏ lo ngại về tiếng ồn và chỗ đỗ xe hạn chế."},
+{en:"Experts suggest the city should consult the community before making the change permanent.",vi:"Các chuyên gia đề xuất thành phố nên lấy ý kiến cộng đồng trước khi áp dụng thay đổi này lâu dài."}],[
+{en:"A survey conducted last year found that most tourists would stay longer if the area were less crowded with traffic.",vi:"Một khảo sát được thực hiện năm ngoái cho thấy phần lớn du khách sẽ ở lại lâu hơn nếu khu vực này bớt đông đúc xe cộ."},
+{en:"City officials expect the pilot to be evaluated by the end of the year.",vi:"Các quan chức thành phố dự kiến chương trình thí điểm sẽ được đánh giá vào cuối năm nay."}]],
+gloss:Object.fromEntries([
+['expanding','expand','B1','v.','/ɪkˈspænd/','mở rộng','Làm cho lớn hơn về diện tích, quy mô.'],
+['pedestrian','pedestrian','B2','adj.','/pəˈdestriən/','dành cho người đi bộ','Pedestrian zone = khu vực chỉ cho người đi bộ.'],
+['effort','effort','B1','n.','/ˈefət/','nỗ lực','In an effort to + V = nhằm cố gắng làm gì.'],
+['attract','attract','B1','v.','/əˈtrækt/','thu hút','Khiến người ta muốn đến hoặc quan tâm.'],
+['authorities','authority','B2','n.','/ɔːˈθɒrəti/','chính quyền, nhà chức trách','Số nhiều "authorities" thường chỉ cơ quan quản lý.'],
+['scheme','scheme','B2','n.','/skiːm/','kế hoạch, chương trình','Anh-Anh dùng trung tính; Anh-Mỹ đôi khi mang nghĩa "mưu đồ".'],
+['boost','boost','B2','v.','/buːst/','thúc đẩy, làm tăng','Hay đi với: boost sales, boost the economy.'],
+['stalls','stall','B2','n.','/stɔːl/','quầy hàng, sạp','Street food stall = quầy bán đồ ăn vỉa hè.'],
+['residents','resident','B1','n.','/ˈrezɪdənt/','cư dân','Người sống ở một nơi cụ thể.'],
+['expressed','express','B1','v.','/ɪkˈspres/','bày tỏ','Express concern = bày tỏ lo ngại.'],
+['concern','concern','B1','n.','/kənˈsɜːn/','sự lo ngại','Concern about something = lo lắng về điều gì.'],
+['limited','limited','B1','adj.','/ˈlɪmɪtɪd/','hạn chế, có hạn','Không đủ nhiều.'],
+['suggest','suggest','B1','v.','/səˈdʒest/','đề xuất, gợi ý','Suggest (that) + mệnh đề.'],
+['consult','consult','B2','v.','/kənˈsʌlt/','tham khảo ý kiến','Hỏi ý kiến ai trước khi quyết định.'],
+['permanent','permanent','B2','adj.','/ˈpɜːmənənt/','lâu dài, vĩnh viễn','Trái nghĩa: temporary (tạm thời).'],
+['survey','survey','B1','n.','/ˈsɜːveɪ/','cuộc khảo sát','Hỏi nhiều người để thu thập ý kiến.'],
+['conducted','conduct','B2','v.','/kənˈdʌkt/','tiến hành, thực hiện','Conduct a survey/study = tiến hành khảo sát/nghiên cứu.'],
+['crowded','crowded','B1','adj.','/ˈkraʊdɪd/','đông đúc','Có quá nhiều người hoặc xe.'],
+['officials','official','B1','n.','/əˈfɪʃl/','quan chức','Người giữ chức vụ trong cơ quan nhà nước.'],
+['pilot','pilot','B2','n.','/ˈpaɪlət/','chương trình thí điểm','Ở đây không phải "phi công": a pilot (scheme) = thử nghiệm quy mô nhỏ.'],
+['evaluated','evaluate','B2','v.','/ɪˈvæljueɪt/','đánh giá','Xem xét kỹ để quyết định tốt hay chưa.']
+].map(([k,l,lv,pos,ipa,vi,note])=>[k,{w:k,lemma:l,lv,pos,ipa,vi,note}]))};
+
+let arts=[],vocab={},cur='sample',view='read',showVi=true,showLv={B1:1,B2:1,C1:1},sample=null,db=null,uid=null,busy=false;
+
+/* ---------- storage: db per person, localStorage cache ---------- */
+const ls={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+const col=()=>db&&uid?db.collection('data/users/'+uid):null;
+const key=s=>s.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,120);
+function cache(){ls.set('snb.arts',arts);ls.set('snb.vocab',vocab)}
+async function saveArt(a){cache();const c=col();if(c)try{await c.doc('art_'+a.id).set(JSON.parse(JSON.stringify(a)))}catch(e){storeMsg('Lưu lên tài khoản thất bại, bài vẫn được lưu trên máy này.')}}
+async function delArt(id){arts=arts.filter(a=>a.id!==id);cache();const c=col();if(c)try{await c.doc('art_'+id).delete()}catch{}}
+async function saveWord(e){vocab[e.lemma||e.w]=e;cache();renderCount();const c=col();if(c)try{await c.doc('w_'+key(e.lemma||e.w)).set({...e})}catch{}}
+async function delWord(k){delete vocab[k];cache();renderCount();const c=col();if(c)try{await c.doc('w_'+key(k)).delete()}catch{}}
+function storeMsg(t){$('#store').textContent=t}
+
+arts=ls.get('snb.arts',[]);vocab=ls.get('snb.vocab',{});
+
+/* ---------- text helpers ---------- */
+function splitSentences(p){
+  try{if(Intl.Segmenter)return [...new Intl.Segmenter('en',{granularity:'sentence'}).segment(p)].map(x=>x.segment.trim()).filter(Boolean)}catch{}
+  return (p.match(/[^.!?]+(?:[.!?]+["'”’)]*|$)/g)||[p]).map(s=>s.trim()).filter(Boolean)}
+function tokens(s){return s.split(/([A-Za-z][A-Za-z'’-]*[A-Za-z]|[A-Za-z])/g)}
+const all=()=>[SAMPLE,...arts];
+const art=()=>all().find(a=>a.id===cur)||SAMPLE;
+
+/* ---------- rendering ---------- */
+function setView(v){view=v;for(const [b,n] of [['#nNews','news'],['#nRead','read'],['#nAdd','add'],['#nVocab','vocab']])$(b).setAttribute('aria-current',v===n);
+  $('#wrap').classList.toggle('side-hide',v!=='read');if(v==='news'&&!feeds[srcId])loadFeed(srcId);hidePop();render()}
+function renderCount(){const n=Object.keys(vocab).length;$('#vCount').textContent=n?'('+n+')':''}
+function renderLib(){
+  $('#lib').innerHTML=all().map(a=>`<li aria-current="${a.id===cur}"><button class="open" data-open="${esc(a.id)}">${esc(a.title)}<small>${esc(a.src||'')}${a.sample?' · bài mẫu':''}${pending(a)?' · chưa dịch xong':''}</small></button>${a.sample?'':`<button class="x" data-del="${esc(a.id)}" aria-label="Xoá bài">×</button>`}</li>`).join('')}
+const sents=a=>a.paras.flat();
+const pending=a=>sents(a).filter(s=>!s.vi).length;
+function wordHtml(w,a){const g=a.gloss[w.toLowerCase().replace('’',"'")];const lv=g&&LV.indexOf(g.lv)>=2?g.lv:'';
+  return `<span class="w" tabindex="0" role="button" data-w="${esc(w)}"${lv?` data-lv="${lv}"`:''}>${esc(w)}</span>`}
+function sentHtml(s,i,a){return `<div class="s" data-i="${i}"><div class="en">${tokens(s.en).map((t,k)=>k%2?wordHtml(t,a):esc(t)).join('')}</div><div class="vi${s.vi?'':' wait'}">${s.vi?esc(s.vi):'Chưa dịch'}</div><button class="gbtn" data-g="${i}" aria-expanded="false">Giải thích ngữ pháp</button><div class="gram" id="g${i}" hidden></div></div>`}
+function renderRead(){
+  const a=art();let i=0;const n=pending(a),tot=sents(a).length;
+  const cls=[showVi?'':'hidevi',showLv.B1?'':'nob1',showLv.B2?'':'nob2',showLv.C1?'':'noc1'].join(' ');
+  const counts={B1:0,B2:0,C1:0};for(const g of Object.values(a.gloss)){if(g.lv==='C2')counts.C1++;else if(counts[g.lv]!=null)counts[g.lv]++}
+  $('#main').innerHTML=`<article class="art ${cls}">
+   <p class="meta">${esc(a.src||'')}${a.url&&/^https:\/\//.test(a.url)?` · <a href="${esc(a.url)}" target="_blank" rel="noopener">Bài gốc</a>`:''}${a.sample?' · Bài mẫu do Claude viết để minh hoạ, không phải tin thật':''}</p>
+   <h2>${esc(a.title)}</h2>
+   <div class="bar">
+    <label><input type="checkbox" id="tVi" ${showVi?'checked':''}> Hiện bản dịch</label>
+    <label><input type="checkbox" data-lv="B1" ${showLv.B1?'checked':''}><span class="key" style="background:var(--b1)"></span> B1 (${counts.B1})</label>
+    <label><input type="checkbox" data-lv="B2" ${showLv.B2?'checked':''}><span class="key" style="background:var(--b2)"></span> B2 (${counts.B2})</label>
+    <label><input type="checkbox" data-lv="C1" ${showLv.C1?'checked':''}><span class="key" style="background:var(--c1)"></span> C1+ (${counts.C1})</label>
+    <span class="prog" id="prog">${n?`${tot-n}/${tot} câu đã dịch`:''}</span>
+    ${n&&!busy?`<button class="pri" id="go">Dịch và phân tích từ</button>`:''}
+   </div>
+   ${a.paras.map(p=>`<div class="para">${p.map(s=>sentHtml(s,i++,a)).join('')}</div>`).join('')}
+   <p class="note">Bấm vào bất kỳ từ nào để xem nghĩa tiếng Việt; bấm “Giải thích ngữ pháp” dưới mỗi câu để AI phân tích cấu trúc câu và hỏi thêm. ${showVi?'':'Đang ẩn bản dịch: bấm vào một câu để xem bản dịch của câu đó. '}Gạch chân màu là từ khó theo khung CEFR.</p></article>`}
+function renderAdd(){
+  $('#main').innerHTML=`<div class="sec"><h2>Thêm bài báo</h2>
+  <ol class="steps"><li>Mở một bài trên các trang báo tiếng Anh ở cột bên trái (hoặc bất kỳ trang nào).</li><li>Chọn và sao chép phần nội dung bài viết.</li><li>Dán vào ô dưới đây rồi bấm “Dịch và phân tích”.</li></ol><br>
+  <form class="form" id="f"><label>Tiêu đề<input id="fT" required placeholder="Ví dụ: Vietnam's GDP grows 7% in Q3"></label>
+  <label>Link bài gốc (không bắt buộc)<input id="fU" type="url" placeholder="https://e.vnexpress.net/news/..."></label>
+  <label>Nội dung bài (tiếng Anh)<textarea id="fB" required placeholder="Dán nội dung bài báo vào đây. Mỗi đoạn một dòng."></textarea></label>
+  <p class="err" id="fE"></p><div><button class="pri">Dịch và phân tích</button></div></form></div>`}
+function renderVocab(){
+  const list=Object.values(vocab).sort((a,b)=>(b.t||0)-(a.t||0));
+  $('#main').innerHTML=`<div class="sec"><h2>Sổ từ của bạn · ${list.length} từ</h2>${list.length?`<p><button id="cp">Sao chép danh sách</button> <span id="cpm" class="meta"></span></p>
+  <table class="stack"><thead><tr><th>Từ</th><th>Trình độ</th><th>Nghĩa</th><th>Câu gặp</th><th></th></tr></thead><tbody>${list.map(e=>`<tr>
+  <td><b>${esc(e.lemma||e.w)}</b><br><span class="meta">${esc(e.pos||'')} ${esc(e.ipa||'')}</span></td><td>${e.lv?`<span class="lv ${esc(e.lv)}">${esc(e.lv)}</span>`:''}</td>
+  <td>${esc(e.vi)}<br><span class="meta">${esc(e.note||'')}</span></td><td class="meta">${esc(e.ctx||'')}</td><td><button class="x" data-dw="${esc(e.lemma||e.w)}" aria-label="Xoá từ">×</button></td></tr>`).join('')}</tbody></table>`
+  :`<p class="empty">Chưa có từ nào. Khi đọc, bấm vào một từ rồi chọn “Lưu vào sổ từ”.</p>`}</div>`}
+function render(){renderLib();renderCount();if(view==='news')renderNews();else if(view==='add')renderAdd();else if(view==='vocab')renderVocab();else renderRead()}
+
+/* ---------- AI ---------- */
+function aiMissing(){$('#prog')&&($('#prog').textContent='Không kết nối được Claude để dịch trong lúc này. Hãy mở trang trên claude.ai và thử lại.')}
+async function translate(a){
+  if(busy)return;if(!sample){aiMissing();return}
+  busy=true;render();
+  const flat=sents(a);let idx=flat.map((s,i)=>i).filter(i=>!flat[i].vi);
+  try{
+    while(idx.length){
+      const batch=idx.slice(0,10);idx=idx.slice(10);
+      const prompt=`You help a Vietnamese learner (around A2-B1) read English news. Article title: "${a.title}".
+Translate each numbered English sentence into natural, accurate Vietnamese (news style). Also list words in these sentences that are CEFR level B1, B2, C1 or C2 (skip A1/A2 words, names, places, numbers).
+For each difficult word give: "w" exactly as it appears (lowercase), "lemma", "lv" (B1|B2|C1|C2), "pos" (n./v./adj./adv./phr.), "ipa" (British IPA with slashes), "vi" (short Vietnamese meaning that fits this context), "note" (one short Vietnamese hint: collocation or usage).
+Return only JSON: {"s":[{"i":number,"vi":"..."}],"g":[{...}]}
+Sentences:
+${batch.map(i=>i+'. '+flat[i].en).join('\n')}`;
+      const r=await sample.json(prompt,{modelTier:'default'});
+      for(const x of (r&&r.s)||[]){const s=flat[x.i];if(s&&batch.includes(x.i)&&typeof x.vi==='string')s.vi=x.vi}
+      for(const g of (r&&r.g)||[]){if(g&&typeof g.w==='string'&&LV.includes(g.lv))a.gloss[g.w.toLowerCase()]={w:String(g.w),lemma:String(g.lemma||g.w),lv:g.lv,pos:String(g.pos||''),ipa:String(g.ipa||''),vi:String(g.vi||''),note:String(g.note||'')}}
+      await saveArt(a);if(cur===a.id&&view==='read')renderRead();
+    }
+  }catch(e){busy=false;render();const p=$('#prog');if(p)p.textContent=e&&e.code==='rate_limited'?'Claude đang bận, đợi một lát rồi bấm lại.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':'Dịch bị lỗi giữa chừng. Bấm lại để dịch tiếp phần còn lại.';return}
+  busy=false;render()}
+async function lookup(word,ctx){
+  const r=await sample.json(`A Vietnamese learner of English tapped the word "${word}" in this sentence from a news article: "${ctx}".
+Explain it in Vietnamese for this context. Return only JSON: {"w":"${word.toLowerCase()}","lemma":"base form","lv":"CEFR level A1|A2|B1|B2|C1|C2","pos":"n./v./adj./adv./prep./phr.","ipa":"British IPA with slashes","vi":"short Vietnamese meaning in this context","note":"one or two short Vietnamese sentences: usage, collocations, or other common meanings"}`,{modelTier:'quick'});
+  if(!r||typeof r.vi!=='string')throw new Error('bad');
+  return {w:word.toLowerCase(),lemma:String(r.lemma||word),lv:LV.includes(r.lv)?r.lv:'',pos:String(r.pos||''),ipa:String(r.ipa||''),vi:r.vi,note:String(r.note||'')}}
+
+/* ---------- popup ---------- */
+let popEl=null;
+function hidePop(){$('#pop').hidden=true;popEl?.classList.remove('on');popEl=null}
+function place(el){const p=$('#pop'),r=el.getBoundingClientRect();if(innerWidth<=860){p.style.left='';p.style.top='';return}
+  let x=Math.min(r.left,innerWidth-400),y=r.bottom+8;if(y+280>innerHeight)y=Math.max(8,r.top-290);p.style.left=Math.max(8,x)+'px';p.style.top=y+'px'}
+function popHtml(e,ctx){const k=e.lemma||e.w,saved=!!vocab[k];
+  return `<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(k)}</h3>
+  <div>${e.lv?`<span class="lv ${esc(e.lv)}">${esc(e.lv)}</span>`:''}<span class="ipa">${esc(e.pos)} ${esc(e.ipa)}</span></div>
+  ${e.w&&e.w!==k.toLowerCase()?`<p class="meta">Dạng trong bài: ${esc(e.w)}</p>`:''}
+  <div class="mean">${esc(e.vi)}</div>${e.note?`<p>${esc(e.note)}</p>`:''}
+  <div class="row"><button id="ps">Phát âm</button><button id="pv" class="${saved?'':'pri'}">${saved?'Đã lưu ✓':'Lưu vào sổ từ'}</button>${sample?`<button id="pm">Giải thích thêm</button>`:''}</div>`}
+async function openWord(el){
+  hidePop();popEl=el;el.classList.add('on');const a=art(),w=el.dataset.w,lk=w.toLowerCase().replace('’',"'");
+  const sEl=el.closest('.s'),ctx=sents(a)[+sEl.dataset.i]?.en||'';const p=$('#pop');p.hidden=false;place(el);
+  let e=a.gloss[lk];
+  const show=e=>{if(popEl!==el)return;p.innerHTML=popHtml(e,ctx);
+    $('#pc').onclick=hidePop;
+    $('#ps').onclick=()=>{try{const u=new SpeechSynthesisUtterance(e.lemma||e.w);u.lang='en-GB';speechSynthesis.cancel();speechSynthesis.speak(u)}catch{}};
+    $('#pv').onclick=async()=>{const k=e.lemma||e.w;if(vocab[k])await delWord(k);else await saveWord({...e,ctx,t:Date.now()});show(e)};
+    const m=$('#pm');if(m)m.onclick=async()=>{m.disabled=true;m.textContent='Đang hỏi…';try{const r=await lookup(w,ctx);e={...e,note:r.note||e.note};a.gloss[lk]={...e};if(!a.sample)saveArt(a);show(e)}catch{m.textContent='Lỗi, thử lại'}m.disabled=false}};
+  if(e){show(e);return}
+  if(!sample){p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p>Chưa kết nối được Claude để tra từ này.</p>`;$('#pc').onclick=hidePop;return}
+  p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p class="meta">Đang tra nghĩa…</p>`;$('#pc').onclick=hidePop;
+  try{e=await lookup(w,ctx);a.gloss[lk]=e;if(!a.sample)saveArt(a);if(LV.indexOf(e.lv)>=2&&popEl===el)el.dataset.lv=e.lv;show(e)}
+  catch(err){if(popEl===el)p.innerHTML=`<button class="close" id="pc" aria-label="Đóng">×</button><h3>${esc(w)}</h3><p class="err">${err&&err.code==='rate_limited'?'Claude đang bận, thử lại sau ít giây.':'Không tra được từ này, hãy thử lại.'}</p>`;$('#pc')&&($('#pc').onclick=hidePop)}}
+
+/* ---------- events ---------- */
+$('#nNews').onclick=()=>setView('news');$('#nRead').onclick=()=>setView('read');$('#nAdd').onclick=()=>setView('add');$('#nVocab').onclick=()=>setView('vocab');
+document.addEventListener('click',async ev=>{
+  const t=ev.target;
+  const o=t.closest('[data-open]');if(o){cur=o.dataset.open;ls.set('snb.cur',cur);setView('read');scrollTo(0,0);return}
+  const d=t.closest('[data-del]');if(d){if(d.dataset.confirm){await delArt(d.dataset.del);if(cur===d.dataset.del)cur='sample';render()}else{d.dataset.confirm=1;d.textContent='Xoá?';d.style.color='var(--red)';setTimeout(()=>{d.removeAttribute('data-confirm');d.textContent='×';d.style.color=''},3000)}return}
+  const dw=t.closest('[data-dw]');if(dw){await delWord(dw.dataset.dw);renderVocab();return}
+  if(t.id==='go'){translate(art());return}
+  if(t.id==='cp'){const txt=Object.values(vocab).map(e=>`${e.lemma||e.w}\t${e.lv||''}\t${e.ipa||''}\t${e.vi}`).join('\n');try{await navigator.clipboard.writeText(txt);$('#cpm').textContent='Đã sao chép.'}catch{$('#cpm').textContent='Trình duyệt không cho sao chép.'}return}
+  const w=t.closest('.w');if(w){ev.stopPropagation();openWord(w);return}
+  if(t.closest('.gram'))return;
+  const s=t.closest('.hidevi .s');if(s){s.classList.toggle('show');return}
+  if(!t.closest('#pop'))hidePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hidePop();if((e.key==='Enter'||e.key===' ')&&e.target.classList?.contains('w')){e.preventDefault();openWord(e.target)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id==='tVi'){showVi=t.checked;renderRead()}else if(t.dataset.lv){showLv[t.dataset.lv]=t.checked;renderRead()}});
+document.addEventListener('submit',async e=>{e.preventDefault();
+  const title=$('#fT').value.trim(),url=$('#fU').value.trim(),body=$('#fB').value.trim();
+  if(!title||body.length<20){$('#fE').textContent='Cần có tiêu đề và nội dung bài.';return}
+  const paras=body.split(/\n+/).map(p=>p.trim()).filter(p=>/[A-Za-z]/.test(p)).map(p=>splitSentences(p).map(en=>({en,vi:''})));
+  if(sents({paras}).length>250){$('#fE').textContent='Bài quá dài (hơn 250 câu). Hãy dán bớt.';return}
+  let src='';try{src=url?new URL(url).hostname.replace(/^www\./,''):'Tự dán'}catch{src='Tự dán'}
+  const a={id:Date.now().toString(36),title,url:/^https:\/\//.test(url)?url:'',src,created:Date.now(),paras,gloss:{}};
+  arts.unshift(a);cur=a.id;await saveArt(a);setView('read');translate(a)});
+addEventListener('resize',()=>popEl&&place(popEl));
+
+cur=ls.get('snb.cur','sample');if(!all().some(a=>a.id===cur))cur='sample';
+render();
+
+/* ---------- grammar ---------- */
+const chats={};
+const fmt=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');
+function gramHtml(i,c){return c.map((m,k)=>k===0?'':m.role==='user'?`<div class="q">${esc(m.content)}</div>`:`<div class="gt">${fmt(m.content)}</div>`).join('')+
+  `<div class="gt" id="gs${i}"></div><form data-gf="${i}"><input placeholder="Hỏi thêm về câu này, ví dụ: vì sao dùng thì hiện tại hoàn thành?" aria-label="Câu hỏi"><button class="pri">Hỏi</button></form>`}
+async function askGram(i,q){
+  const a=art(),s=sents(a)[i],box=$('#g'+i);if(!box)return;
+  const c=chats[a.id+':'+i]||(chats[a.id+':'+i]=[]);
+  if(!c.length){const all=sents(a);
+    c.push({role:'user',content:`Giải thích NGỮ PHÁP của câu tiếng Anh dưới đây cho người Việt trình độ A2–B1. Chỉ nói về ngữ pháp, không giải nghĩa từ vựng, không ví dụ thêm, không mẹo. Thật ngắn gọn: tối đa 4 gạch đầu dòng, mỗi dòng một ý, in đậm phần tiếng Anh bằng **...**. Nêu: cấu trúc câu chính (S + V + O, mệnh đề), thì/dạng động từ và lý do dùng, điểm ngữ pháp đáng chú ý (bị động, mệnh đề quan hệ, rút gọn, to-V/V-ing...). Không mở đầu, không kết luận, không tiêu đề.
+Câu: "${s.en}"`})}
+  if(c.length===1&&s.g2&&!q)c.push({role:'assistant',content:s.g2});
+  if(q)c.push({role:'user',content:q+'\n(Trả lời bằng tiếng Việt, ngắn gọn, chỉ tập trung vào ngữ pháp, về câu "'+s.en+'".)'});
+  if(c[c.length-1].role==='assistant'){box.innerHTML=gramHtml(i,c);return}
+  box.innerHTML=gramHtml(i,c);const out=$('#gs'+i);out.textContent='Đang phân tích…';
+  const f=box.querySelector('form');f.querySelector('button').disabled=true;
+  if(!sample){out.textContent='Chưa kết nối được Claude. Hãy mở trang trên claude.ai rồi thử lại.';c.pop();return}
+  try{const r=await sample(c,{modelTier:'default',cache:false,onText:({text})=>{out.innerHTML=fmt(text)}});
+    c.push({role:'assistant',content:r.text});
+    if(c.length===2){s.g2=r.text;if(!a.sample)saveArt(a)}
+    box.innerHTML=gramHtml(i,c);box.querySelector('input')?.focus()}
+  catch(e){c.pop();out.textContent=e&&e.code==='rate_limited'?'Claude đang bận, đợi một lát rồi thử lại.':e&&e.code==='not_granted'?'Bạn chưa cho phép trang dùng Claude.':'Có lỗi, hãy thử lại.';f.querySelector('button').disabled=false}}
+function toggleGram(i,btn){const a=art(),s=sents(a)[i],box=$('#g'+i);const open=box.hidden;box.hidden=!open;btn.setAttribute('aria-expanded',open);
+  if(!open)return;const k=a.id+':'+i;
+  if(!chats[k]&&s.g2){chats[k]=[];askGram(i).catch(()=>{});return}
+  if(chats[k]&&chats[k].length>1){box.innerHTML=gramHtml(i,chats[k]);return}
+  askGram(i)}
+document.addEventListener('click',ev=>{const g=ev.target.closest('[data-g]');if(g){ev.stopPropagation();toggleGram(+g.dataset.g,g)}},true);
+document.addEventListener('submit',ev=>{const f=ev.target.closest('[data-gf]');if(!f)return;ev.preventDefault();ev.stopImmediatePropagation();
+  const q=f.querySelector('input').value.trim();if(q)askGram(+f.dataset.gf,q)},true);
+
+/* ---------- auto news (desktop app: fetch with curl) ---------- */
+const SOURCES=[
+ {id:'vne',name:'VnExpress',home:'https://e.vnexpress.net/',rss:'https://e.vnexpress.net/rss/news.rss'},
+ {id:'tt',name:'Tuoi Tre News',home:'https://news.tuoitre.vn/'},
+ {id:'vns',name:'Viet Nam News',home:'https://vietnamnews.vn/'},
+ {id:'vnn',name:'VietNamNet',home:'https://vietnamnet.vn/en'},
+ {id:'vnp',name:'VietnamPlus',home:'https://en.vietnamplus.vn/'},
+ {id:'hnt',name:'Hanoi Times',home:'https://hanoitimes.vn/'}];
+let desk=null,deskState='checking',srcId=ls.get('snb.src','vne'),feeds=ls.get('snb.feeds',{}),feedBusy={},feedErr={},artBusy='';
+if(!SOURCES.some(x=>x.id===srcId))srcId='vne';
+const UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
+function fetchText(url){return new Promise((ok,no)=>{
+  if(!/^https:\/\/[^\s"'<>]+$/.test(url))return no(new Error('bad url'));
+  let out='',err='';const p=desk.childProcess.spawn('curl',['-sSL','--compressed','--max-time','25','-A',UA,url]);
+  p.stdout.on('data',c=>{out+=c;if(out.length>6e6){p.kill();}});p.stderr.on('data',c=>err+=c);
+  p.on('error',e=>no(e));p.on('close',code=>code===0&&out?ok(out):no(new Error(err||('curl '+code))))})}
+const clean=t=>String(t||'').replace(/\s+/g,' ').trim();
+function parseRss(xml){const d=new DOMParser().parseFromString(xml,'text/xml');
+  return [...d.querySelectorAll('item')].slice(0,40).map(it=>{const g=n=>it.querySelector(n)?.textContent||'';
+    const desc=clean(new DOMParser().parseFromString(g('description'),'text/html').body.textContent);
+    return {t:clean(g('title')),u:clean(g('link')),d:desc.slice(0,220),at:Date.parse(g('pubDate'))||0}}).filter(x=>x.t&&/^https:\/\//.test(x.u))}
+function parseHome(html,base){const d=new DOMParser().parseFromString(html,'text/html'),host=new URL(base).hostname.replace(/^www\./,''),seen=new Set(),out=[];
+  for(const a of d.querySelectorAll('a[href]')){let u;try{u=new URL(a.getAttribute('href'),base)}catch{continue}
+    if(u.protocol!=='https:'||!u.hostname.replace(/^www\./,'').endsWith(host.replace(/^(en|news|e)\./,'')))continue;
+    const t=clean(a.textContent||a.getAttribute('title'));if(t.length<30||t.length>230||t.split(' ').length<5)continue;
+    u.hash='';const k=u.href;if(seen.has(k)||!(/\d{4,}/.test(u.pathname)||u.pathname.length>45))continue;
+    seen.add(k);out.push({t,u:k,d:'',at:0});if(out.length>=40)break}
+  return out}
+async function loadFeed(id,force){
+  if(!desk?.childProcess||feedBusy[id])return;const s=SOURCES.find(x=>x.id===id);
+  if(!force&&feeds[id]&&Date.now()-feeds[id].at<15*60e3){return}
+  feedBusy[id]=1;feedErr[id]='';if(view==='news')renderNews();
+  try{let items=[];
+    if(s.rss)try{items=parseRss(await fetchText(s.rss))}catch{}
+    if(!items.length)items=parseHome(await fetchText(s.home),s.home);
+    if(!items.length)throw new Error('empty');
+    feeds[id]={at:Date.now(),items};ls.set('snb.feeds',feeds)}
+  catch(e){feedErr[id]=String(e&&e.message||e).startsWith('EPERM')?'Bạn chưa cho phép app chạy lệnh trên máy, nên chưa lấy được tin.':'Không tải được tin từ nguồn này. Thử lại sau, hoặc chọn nguồn khác.'}
+  feedBusy[id]=0;if(view==='news')renderNews()}
+function extract(html,url){const d=new DOMParser().parseFromString(html,'text/html');
+  const title=clean(d.querySelector('meta[property="og:title"]')?.content||d.querySelector('h1')?.textContent||d.title);
+  d.querySelectorAll('script,style,noscript,nav,header,footer,aside,figure,figcaption,form,[class*=related],[class*=comment]').forEach(e=>e.remove());
+  const groups=new Map();
+  for(const p of d.querySelectorAll('p')){const t=clean(p.textContent);if(t.length<40||!/[a-z]/.test(t))continue;const k=p.parentElement;groups.set(k,(groups.get(k)||0)+t.length)}
+  let best=null,bl=0;for(const [k,l] of groups)if(l>bl){best=k;bl=l}
+  const paras=best?[...best.querySelectorAll('p')].map(p=>clean(p.textContent)).filter(t=>t.length>=25&&/[a-z]/.test(t)):[];
+  return {title,paras}}
+async function openNews(it){
+  if(artBusy)return;const have=arts.find(a=>a.url===it.u);if(have){cur=have.id;setView('read');scrollTo(0,0);return}
+  artBusy=it.u;renderNews();
+  try{const {title,paras}=extract(await fetchText(it.u),it.u);
+    if(!paras.length)throw new Error('no text');
+    let n=0;const ps=[];for(const p of paras){const ss=splitSentences(p).map(en=>({en,vi:''}));if(n+ss.length>200)break;n+=ss.length;ps.push(ss)}
+    const a={id:Date.now().toString(36),title:title||it.t,url:it.u,src:SOURCES.find(x=>x.id===srcId)?.name||new URL(it.u).hostname,created:Date.now(),paras:ps,gloss:{}};
+    arts.unshift(a);cur=a.id;artBusy='';await saveArt(a);setView('read');scrollTo(0,0);translate(a)}
+  catch(e){artBusy='';feedErr[srcId]='Không lấy được nội dung bài này (có thể là bài ảnh hoặc video). Hãy chọn bài khác, hoặc mở bài gốc rồi dán vào mục Thêm bài.';renderNews()}}
+function renderNews(){
+  const m=$('#main');
+  if(!desk?.childProcess){
+    m.innerHTML=`<div class="sec"><h2>Tin mới tự động</h2><div class="callout">${deskState==='checking'?'Đang kiểm tra…':
+     `<p style="margin-top:0">Để app tự lấy tin mới từ VnExpress, Tuoi Tre News, Viet Nam News…, hãy cài trang này thành <b>app trên máy tính</b> từ Claude desktop. App sẽ dùng lệnh <code>curl</code> trên máy bạn để tải tin, nên lần đầu sẽ hỏi quyền “toàn quyền” (chạy lệnh trên máy).</p>
+     ${deskState==='available'?'<button class="pri" id="inst">Cài thành app</button>':deskState==='installed'?'<button class="pri" id="inst">Mở app</button>':'<p class="meta">Mở trang này trong Claude desktop (Mac hoặc Windows), vào menu của artifact và chọn “Install as app”.</p>'}
+     <p class="meta">Trong lúc chưa cài, bạn vẫn dùng được mục “+ Thêm bài” để dán bài.</p>`}</div></div>`;return}
+  const f=feeds[srcId],items=f?f.items:[];
+  m.innerHTML=`<div class="sec"><div class="tabs" role="toolbar" aria-label="Nguồn báo">${SOURCES.map(x=>`<button data-src="${x.id}" aria-pressed="${x.id===srcId}">${esc(x.name)}</button>`).join('')}</div>
+   <div class="bar" style="position:static"><span class="meta" style="margin:0">${feedBusy[srcId]?'Đang tải tin…':f?`Cập nhật lúc ${new Date(f.at).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'})}`:''}</span><button id="rf" style="margin-left:auto">Tải lại</button></div>
+   ${feedErr[srcId]?`<p class="err">${esc(feedErr[srcId])}</p>`:''}
+   ${artBusy?`<p class="meta">Đang lấy nội dung bài…</p>`:''}
+   <ul class="news">${items.map((it,i)=>`<li><button data-ni="${i}" class="${arts.some(a=>a.url===it.u)?'done':''}"><h3>${esc(it.t)}</h3>${it.d?`<p>${esc(it.d)}</p>`:''}${it.at?`<small>${esc(new Date(it.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}</small>`:''}</button></li>`).join('')}</ul>
+   ${!items.length&&!feedBusy[srcId]&&!feedErr[srcId]?'<p class="empty">Chưa có tin. Bấm “Tải lại”.</p>':''}</div>`}
+document.addEventListener('click',async ev=>{const t=ev.target;
+  const sb=t.closest('[data-src]');if(sb){srcId=sb.dataset.src;ls.set('snb.src',srcId);renderNews();loadFeed(srcId);return}
+  if(t.id==='rf'){loadFeed(srcId,true);return}
+  const ni=t.closest('[data-ni]');if(ni){const it=feeds[srcId]?.items[+ni.dataset.ni];if(it)openNews(it);return}
+  if(t.id==='inst'){try{const r=deskState==='installed'&&desk.install.open?await desk.install.open():await desk.install.request();if(r==='installed'){deskState='installed';renderNews()}}catch{}}});
+function drawIcon(){const c=document.createElement('canvas');c.width=c.height=256;const x=c.getContext('2d');
+  x.fillStyle='#b3141f';x.beginPath();x.roundRect(0,0,256,256,56);x.fill();x.fillStyle='#fff';x.fillRect(48,64,160,128);
+  x.fillStyle='#141414';x.font='bold 64px Georgia,serif';x.textAlign='center';x.fillText('En',100,150);x.fillStyle='#2f5d50';x.font='bold 40px sans-serif';x.fillText('Vi',170,175);return c.toDataURL('image/png')}
+(window.claude?window.claude.use('desktop'):Promise.resolve(null)).then(async d=>{
+  desk=d;
+  if(d?.childProcess){deskState='app';try{d.app.dock.setIcon(drawIcon()).catch(()=>{})}catch{}
+    setView('news');setInterval(()=>{if(document.visibilityState==='visible')loadFeed(srcId,true)},30*60e3)}
+  else{try{deskState=d?.install?await d.install.state():'unavailable'}catch{deskState='unavailable'}if(view==='news')renderNews()}
+}).catch(()=>{deskState='unavailable';if(view==='news')renderNews()});
+
+/* ---------- connect capabilities ---------- */
+(window.claude?window.claude.use('sample'):Promise.resolve(null)).then(s=>{sample=s;if(view==='read')renderRead()}).catch(()=>{});
+(async()=>{
+  try{
+    if(!window.claude)throw 0;const [d,u]=await Promise.all([claude.use('db'),claude.use('user')]);
+    if(!d||!u){storeMsg('Bài và sổ từ đang lưu trên trình duyệt này.');return}
+    const id=await u.id();if(!id){storeMsg('Bài và sổ từ đang lưu trên trình duyệt này.');return}
+    db=d;uid=id;
+    const timer=setTimeout(()=>storeMsg('Chưa tải được dữ liệu từ tài khoản, đang dùng bản trên máy.'),10000);
+    const snap=await db.collection('data/users/'+uid).get();clearTimeout(timer);
+    const ra=[],rv={};
+    for(const doc of snap.docs){const v=doc.data();if(doc.id.startsWith('art_'))ra.push(JSON.parse(JSON.stringify(v)));else if(doc.id.startsWith('w_')&&v)rv[v.lemma||v.w]={...v}}
+    if(!snap.metadata?.fromCache||ra.length){
+      const have=new Set(ra.map(a=>a.id));for(const a of arts)if(!have.has(a.id)){ra.push(a);saveArt(a)}
+      for(const k in vocab)if(!rv[k]){rv[k]=vocab[k];saveWord(vocab[k])}
+      arts=ra.sort((a,b)=>b.created-a.created);vocab=rv;cache();
+    }
+    storeMsg('Bài và sổ từ được lưu vào tài khoản Claude của bạn, mở trên máy nào cũng thấy.');
+    if(!all().some(a=>a.id===cur))cur='sample';render();
+  }catch{storeMsg('Bài và sổ từ đang lưu trên trình duyệt này.')}
+})();
+}
+</script>
+</body>
+</html>
