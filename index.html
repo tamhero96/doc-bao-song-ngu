@@ -377,7 +377,7 @@ const PROXIES=[u=>'https://api.allorigins.win/raw?url='+encodeURIComponent(u),u=
 async function fetchText(url){
   if(desk?.childProcess)return curlText(url);
   if(!/^https:\/\//.test(url))throw new Error('bad url');
-  const own=ls.get('snb.px','');
+  const own=ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev');
   if(/^https:\/\//.test(own))try{const r=await fetch(own.replace(/\/?$/,'/')+'?url='+encodeURIComponent(url));if(r.ok){const t=await r.text();if(t.length>200)return t}}catch{}
   const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),25000);
   try{return await Promise.any(PROXIES.map(async px=>{const r=await fetch(px(url),{signal:ctl.signal});if(!r.ok)throw new Error('proxy '+r.status);const t=await r.text();if(t.length<200)throw new Error('short');return t}))}
@@ -480,7 +480,7 @@ function gemini(){const key=ls.get('snb.gkey','');if(!key)return null;
   const f=async(input,o={})=>{const t=await call(input,o.modelTier,false);o.onText?.({text:t,delta:t});return {text:t,truncated:false}};
   f.json=async(input,o={})=>JSON.parse((await call(input,o.modelTier,true)).replace(/^\s*```(?:json)?|```\s*$/g,''));
   return f}
-function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.1-flash-lite'),mq=ls.get('snb.gmq2','gemini-2.5-flash-lite'),px=ls.get('snb.px',''),gk=ls.get('snb.gukey','');
+function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.1-flash-lite'),mq=ls.get('snb.gmq2','gemini-2.5-flash-lite'),px=ls.get('snb.px','https://doc-bao-song-ngu.tamhero96.workers.dev'),gk=ls.get('snb.gukey','');
   const opts=v=>GMODELS.map(x=>`<option${x===v?' selected':''}>${x}</option>`).join('');
   $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (Gemini miễn phí)</h2>
   <ol class="steps"><li>Mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a>, đăng nhập Google và bấm “Create API key”.</li><li>Sao chép key và dán vào ô dưới đây, rồi bấm Lưu.</li></ol><br>
