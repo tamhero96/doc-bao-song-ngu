@@ -2,7 +2,7 @@
 // 1) /?url=...  : tải trang từ các báo trong danh sách ALLOW (không cho trang khác, để tránh bị lạm dụng).
 // 2) /ai/groq, /ai/gemini/<model> : gọi AI bằng key lưu trong Secrets của worker (GROQ_KEY, GEMINI_KEY),
 //    chỉ khi app gửi đúng mật khẩu APP_PASS. Nhờ vậy không phải nhập key trên từng máy.
-const ALLOW = ['content.guardianapis.com', 'vnexpress.net', 'tuoitre.vn', 'vietnamnews.vn', 'vietnamnet.vn', 'vietnamplus.vn', 'hanoitimes.vn'];
+const ALLOW = ['content.guardianapis.com', 'vnexpress.net', 'tuoitre.vn', 'vietnamnews.vn', 'vietnamnet.vn', 'vietnamplus.vn'];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
 const CORS = {
   'access-control-allow-origin': '*',

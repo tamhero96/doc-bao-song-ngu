@@ -1,6 +1,6 @@
 # Đọc báo song ngữ
 
-Ứng dụng đọc báo tiếng Anh song ngữ Anh–Việt, dùng các báo tiếng Anh của Việt Nam (VnExpress International, Tuoi Tre News, Viet Nam News, VietNamNet, VietnamPlus, Hanoi Times).
+Ứng dụng đọc báo tiếng Anh song ngữ Anh–Việt, dùng các báo tiếng Anh của Việt Nam (VnExpress International, Tuoi Tre News, Viet Nam News, VietNamNet, VietnamPlus).
 
 ## Tính năng
 

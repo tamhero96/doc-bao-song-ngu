@@ -127,7 +127,6 @@ td b{font:700 18px Newsreader,serif}
       <a href="https://vietnamnews.vn/" target="_blank" rel="noopener">Viet Nam News</a>
       <a href="https://vietnamnet.vn/en" target="_blank" rel="noopener">VietNamNet Global</a>
       <a href="https://en.vietnamplus.vn/" target="_blank" rel="noopener">VietnamPlus</a>
-      <a href="https://hanoitimes.vn/" target="_blank" rel="noopener">Hanoi Times</a>
     </div>
     <p class="note" id="store">Đang kết nối nơi lưu trữ…</p>
   </aside>
@@ -369,7 +368,6 @@ const SOURCES=[
  {id:'vns',name:'Viet Nam News',home:'https://vietnamnews.vn/'},
  {id:'vnn',name:'VietNamNet',home:'https://vietnamnet.vn/en'},
  {id:'vnp',name:'VietnamPlus',home:'https://en.vietnamplus.vn/'},
- {id:'hnt',name:'Hanoi Times',home:'https://hanoitimes.vn/'},
  {id:'guvn',name:'Guardian: Việt Nam',gu:'q=vietnam'},
  {id:'guw',name:'Guardian: Thế giới',gu:'section=world'}];
 const guKey=()=>ls.get('snb.gukey','')||'test';
@@ -442,15 +440,18 @@ async function openNews(it){
   catch(e){artBusy='';feedErr[srcId]='Không lấy được nội dung bài này (có thể là bài ảnh hoặc video). Hãy chọn bài khác, hoặc mở bài gốc rồi dán vào mục Thêm bài.';renderNews()}}
 let tvi=ls.get('snb.tvi',{}),tBusy={},tFail={};
 async function transTitles(id){
-  const items=feeds[id]?.items||[];const need=items.map(i=>i.t).filter(t=>!tvi[t]).slice(0,40);
-  if(!need.length||!sample||tBusy[id]||tFail[id])return;tBusy[id]=1;let got=0;
-  try{const r=await sample.json(`Translate each numbered English news headline into natural Vietnamese (short, news style). Return only JSON: {"t":[{"i":number,"vi":"..."}]}
+  if(!sample||tBusy[id]||tFail[id])return;const items=feeds[id]?.items||[];
+  if(!items.some(i=>!tvi[i.t]))return;tBusy[id]=1;let fails=0;
+  while(fails<3){const need=items.map(i=>i.t).filter(t=>!tvi[t]).slice(0,20);if(!need.length)break;
+    try{const r=await sample.json(`Translate each numbered English news headline into natural Vietnamese (short, news style). Return only JSON: {"t":[{"i":number,"vi":"..."}]}
 ${need.map((t,i)=>i+'. '+t).join('\n')}`,{modelTier:'quick'});
-    for(const x of (r&&r.t)||[])if(need[x.i]&&typeof x.vi==='string'){tvi[need[x.i]]=x.vi;got++}
-    const ks=Object.keys(tvi);if(ks.length>1500)for(const k of ks.slice(0,ks.length-1500))delete tvi[k];
-    ls.set('snb.tvi',tvi)}catch{}
-  tBusy[id]=0;if(!got)tFail[id]=1;if(view==='news'&&srcId===id)renderNews()}
-function renderNews(){setTimeout(()=>transTitles(srcId),0);
+      let got=0;for(const x of (r&&r.t)||[])if(need[x.i]&&typeof x.vi==='string'&&x.vi){tvi[need[x.i]]=x.vi;got++}
+      if(!got)throw new Error('empty');
+      const ks=Object.keys(tvi);if(ks.length>1500)for(const k of ks.slice(0,ks.length-1500))delete tvi[k];
+      ls.set('snb.tvi',tvi);if(view==='news'&&srcId===id)renderNews(true)}
+    catch(e){fails++;await new Promise(r=>setTimeout(r,e&&e.code==='rate_limited'?12000:3000))}}
+  tBusy[id]=0;if(fails>=3)tFail[id]=1;if(view==='news'&&srcId===id)renderNews(true)}
+function renderNews(noT){if(!noT)setTimeout(()=>transTitles(srcId),0);
   const m=$('#main');
   if(!desk?.childProcess&&!STANDALONE){
     m.innerHTML=`<div class="sec"><h2>Tin mới tự động</h2><div class="callout">${deskState==='checking'?'Đang kiểm tra…':
@@ -465,7 +466,7 @@ function renderNews(){setTimeout(()=>transTitles(srcId),0);
    <ul class="news">${items.map((it,i)=>`<li><button data-ni="${i}" class="${arts.some(a=>a.url===it.u)?'done':''}"><h3>${esc(it.t)}</h3><p class="tvi">${tvi[it.t]?esc(tvi[it.t]):sample&&!tFail[srcId]?'Đang dịch tiêu đề…':''}</p>${it.at?`<small>${esc(new Date(it.at).toLocaleString('vi-VN',{hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit'}))}</small>`:''}</button></li>`).join('')}</ul>
    ${!items.length&&!feedBusy[srcId]&&!feedErr[srcId]?'<p class="empty">Chưa có tin. Bấm “Tải lại”.</p>':''}</div>`}
 document.addEventListener('click',async ev=>{const t=ev.target;
-  const sb=t.closest('[data-src]');if(sb){srcId=sb.dataset.src;ls.set('snb.src',srcId);renderNews();loadFeed(srcId);return}
+  const sb=t.closest('[data-src]');if(sb){srcId=sb.dataset.src;tFail[srcId]=0;ls.set('snb.src',srcId);renderNews();loadFeed(srcId);return}
   if(t.id==='rf'){loadFeed(srcId,true);return}
   const ni=t.closest('[data-ni]');if(ni){const it=feeds[srcId]?.items[+ni.dataset.ni];if(it)openNews(it);return}
   if(t.id==='inst'){try{const r=deskState==='installed'&&desk.install.open?await desk.install.open():await desk.install.request();if(r==='installed'){deskState='installed';renderNews()}}catch{}}});
@@ -540,7 +541,7 @@ document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDef
   ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
   $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
 if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
-  const hp=$('#hPW');hp.hidden=false;hp.value=ls.get('snb.pass','');hp.classList.toggle('ok',!!hp.value);
+  const hp=$('#hPW');hp.value=ls.get('snb.pass','');hp.classList.toggle('ok',!!hp.value);
   const savePw=()=>{ls.set('snb.pass',hp.value);sample=pickAI();hp.classList.toggle('ok',!!hp.value);if(view==='read')renderRead()};
   hp.addEventListener('input',savePw);hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
   const b=$('#nSet');b.onclick=()=>setView('set');sample=pickAI();

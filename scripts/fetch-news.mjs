@@ -8,7 +8,6 @@ const SOURCES = [
   { id: 'vns', home: 'https://vietnamnews.vn/' },
   { id: 'vnn', home: 'https://vietnamnet.vn/en' },
   { id: 'vnp', home: 'https://en.vietnamplus.vn/' },
-  { id: 'hnt', home: 'https://hanoitimes.vn/' },
 ];
 const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126 Safari/537.36';
 
