@@ -4,5 +4,7 @@
   "main": "cloudflare-worker/worker.js",
   "compatibility_date": "2025-09-01",
   "workers_dev": true,
-  "preview_urls": false
+  "preview_urls": false,
+  // Giữ các biến tạo trong dashboard khi Cloudflare build lại từ GitHub
+  "keep_vars": true
 }
