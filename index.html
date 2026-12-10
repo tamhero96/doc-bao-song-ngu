@@ -30,7 +30,8 @@ header h1{font:700 clamp(24px,3vw,32px)/1.05 Newsreader,Georgia,serif;margin:0;l
 header h1 span{color:var(--red)}
 nav{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
 nav button[aria-current=true]{border-color:var(--ink);font-weight:600}
-.wrap{display:grid;grid-template-columns:280px minmax(0,1fr);gap:0;max-width:1240px;margin:0 auto}
+.wrap{display:block;max-width:860px;margin:0 auto}aside{display:none!important}
+#hPW{width:150px;min-height:44px;padding:8px 12px}#hPW.ok{border-color:var(--vi)}@media(max-width:600px){#hPW{width:120px}}
 aside{border-right:1px solid var(--line);padding:20px 16px;min-height:calc(100vh - 80px)}
 aside h2,.sec h2{font:600 13px/1.3 "Be Vietnam Pro";color:var(--mute);margin:0 0 10px}
 .lib{list-style:none;margin:0 0 24px;padding:0}
@@ -112,6 +113,7 @@ td b{font:700 18px Newsreader,serif}
     <button id="nAdd">+ Thêm bài</button>
     <button id="nVocab">Sổ từ <span id="vCount"></span></button>
     <button id="nSet" hidden>Cài đặt</button>
+    <input id="hPW" type="password" hidden autocomplete="current-password" placeholder="Mật khẩu app" aria-label="Mật khẩu app">
   </nav>
 </header>
 <div class="wrap" id="wrap">
@@ -499,9 +501,8 @@ function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.
   const SEL='style="min-height:44px;font-size:16px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--paper)"',prov=ls.get('snb.prov','groq'),qm=ls.get('snb.qm','openai/gpt-oss-20b');
   $('#main').innerHTML=`<div class="sec"><h2>Cài đặt AI (miễn phí)</h2>
   <p>Nên dùng <b>Groq</b>: nhanh nhất (trả lời trong khoảng 1 giây). Gemini là lựa chọn dự phòng.</p>
-  <ol class="steps"><li>Groq: mở <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, đăng nhập và bấm “Create API Key”.</li><li>Gemini: mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> và bấm “Create API key”.</li><li>Dán key vào ô tương ứng rồi bấm Lưu.</li></ol><br>
+  <ol class="steps"><li>Groq: mở <a href="https://console.groq.com/keys" target="_blank" rel="noopener">console.groq.com/keys</a>, đăng nhập và bấm “Create API Key”.</li><li>Gemini: mở <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">Google AI Studio</a> và bấm “Create API key”.</li><li>Dán key vào ô tương ứng rồi bấm Lưu. Nếu đã lưu key trong Cloudflare Worker thì chỉ cần nhập mật khẩu vào ô “Mật khẩu app” trên cùng, cạnh nút Cài đặt.</li></ol><br>
   <form class="form" id="sf"><label>Dùng AI nào<select id="sV" ${SEL}><option value="groq"${prov==='groq'?' selected':''}>Groq (nhanh nhất)</option><option value="gemini"${prov==='gemini'?' selected':''}>Gemini</option></select></label>
-  <label>Mật khẩu app (nếu bạn đã lưu key trong Cloudflare Worker thì chỉ cần nhập mật khẩu này, bỏ trống các ô key)<input id="sPW" type="password" autocomplete="current-password" value="${esc(ls.get('snb.pass',''))}" placeholder="Mật khẩu APP_PASS"></label>
   <label>Groq API key<input id="sQK" type="password" autocomplete="off" value="${esc(ls.get('snb.qkey',''))}" placeholder="gsk_..."></label>
   <label>Model Groq<select id="sQM" ${SEL}>${['openai/gpt-oss-20b','openai/gpt-oss-120b'].map(x=>`<option${x===qm?' selected':''}>${x}</option>`).join('')}</select></label>
   <label>Gemini API key<input id="sK" type="password" autocomplete="off" value="${esc(k)}" placeholder="AIza..."></label>
@@ -512,9 +513,13 @@ function renderSet(){const k=ls.get('snb.gkey',''),m=ls.get('snb.gm2','gemini-3.
   <div><button class="pri">Lưu</button> <span id="sMsg" class="meta"></span></div></form>
   <p class="note">Key chỉ được lưu trong trình duyệt này và được gửi thẳng tới Groq hoặc Google. Gói miễn phí bị giới hạn số lượt gọi mỗi phút và mỗi ngày; với Gemini miễn phí, Google có thể dùng nội dung gửi lên để cải thiện sản phẩm. Tin mới được tải qua proxy công cộng (allorigins.win, corsproxy.io); chỉ địa chỉ bài báo đi qua đó.</p></div>`}
 document.addEventListener('submit',e=>{if(e.target.id!=='sf')return;e.preventDefault();e.stopImmediatePropagation();
-  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.pass',$('#sPW').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
+  ls.set('snb.gkey',$('#sK').value.trim());ls.set('snb.gm2',$('#sM').value);ls.set('snb.gmq2',$('#sQ').value);ls.set('snb.px',/^https:\/\//.test($('#sP').value.trim())?$('#sP').value.trim():'');ls.set('snb.gukey',$('#sG').value.trim());ls.set('snb.prov',$('#sV').value);ls.set('snb.qkey',$('#sQK').value.trim());ls.set('snb.qm',$('#sQM').value);sample=pickAI();
   $('#sMsg').textContent=sample?'Đã lưu. Giờ bạn có thể dịch bài.':'Đã xoá key.'},true);
-if(STANDALONE){try{navigator.storage?.persist?.()}catch{}const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
+if(STANDALONE){try{navigator.storage?.persist?.()}catch{}
+  const hp=$('#hPW');hp.hidden=false;hp.value=ls.get('snb.pass','');hp.classList.toggle('ok',!!hp.value);
+  const savePw=()=>{ls.set('snb.pass',hp.value);sample=pickAI();hp.classList.toggle('ok',!!hp.value);if(view==='read')renderRead()};
+  hp.addEventListener('change',savePw);hp.addEventListener('keydown',e=>{if(e.key==='Enter'){savePw();hp.blur()}});
+  const b=$('#nSet');b.hidden=false;b.onclick=()=>setView('set');sample=pickAI();
   $('#store').textContent='Bài và sổ từ được lưu trong trình duyệt này.';setView(sample?'news':'set')}
 
 /* ---------- connect capabilities ---------- */
